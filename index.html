@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Refine &amp; Reunite</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg0:#030e1a; --bg1:#0b2644; --ink:#d8ecf8; --dim:#86a3b9; --line:#2b5373; --hi:#9fd0ee;
+  --grn:#b8ffd8; --blu:#dcf2ff; --coral:#ff9a8f; --navy:#08213a;
+  --font:"Rubik","Helvetica Neue",Helvetica,Arial,sans-serif;
+  --ease:cubic-bezier(.25,.8,.25,1);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg0);color:var(--ink);font-family:var(--font);
+  -webkit-user-select:none;user-select:none;touch-action:manipulation}
+body{background:radial-gradient(90% 55% at 50% 38%,#163f68 0%,#0a2442 45%,#04101e 100%)}
+#panel::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(rgba(159,214,255,.035) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,rgba(159,214,255,.035) 1px,transparent 1px) 0 0/24px 24px,
+    radial-gradient(70% 50% at 50% 40%,rgba(120,190,255,.10),transparent 70%)}
+#panel::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:70;box-shadow:inset 0 0 90px rgba(0,8,20,.55)}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer}
+#stage{position:absolute;left:50%;top:0;transform-origin:0 0}
+#panel{position:absolute;left:0;top:0;width:420px;height:800px;transform-origin:0 0;overflow:hidden}
+#scr,#fx{position:absolute;inset:0}
+#fx{pointer-events:none;z-index:40}
+.a{position:absolute}
+.t{position:absolute;white-space:nowrap;overflow:hidden;line-height:1}
+
+/* type sizes, after the firmware's Rubik cuts */
+.f-tile{font-size:17px;font-weight:500}
+.f-button{font-size:25px;font-weight:500}
+.f-ui{font-size:35px;font-weight:500}
+.f-display{font-size:52px;font-weight:600}
+.f-large{font-size:77px;font-weight:700;letter-spacing:.02em}
+.grey{color:var(--dim)}
+
+/* header */
+.burger{border:2px solid var(--hi);border-radius:8px}
+.burger i{position:absolute;left:6px;width:14px;height:2px;background:var(--hi)}
+.rule{position:absolute;height:2px;background:var(--line)}
+.rule.hi{background:var(--hi);opacity:.55}
+.rule.dot{background:repeating-linear-gradient(90deg,var(--line) 0 2px,transparent 2px 4px)}
+
+/* employee boxes */
+.box{border:1px solid var(--line);border-radius:4px;background:rgba(10,36,62,.55)}
+.box .nm{position:absolute;left:0;top:0;right:0;height:20px;padding:3px 6px;font-size:15px;font-weight:500;line-height:15px;border-radius:3px}
+.box.done .nm{background:linear-gradient(180deg,#e8f6ff,#a9d6f0);color:var(--navy)}
+.mini{position:absolute;border:1px solid var(--line);border-radius:2px}
+.mini .card{border-radius:2px;border:0;box-shadow:0 0 6px rgba(159,214,255,.45)}
+.mini .card.inn{background:linear-gradient(180deg,#ffffff,#b6dcf2)}
+.mini .card.out{background:linear-gradient(180deg,#7fb6da,#3d7aa6)}
+.ml{position:absolute;inset:0;font-size:9.5px;font-weight:600;letter-spacing:.08em;line-height:13px;text-align:center;color:#6f8fa8}
+.mini .card .ml{color:var(--navy)}
+.mini .card.out .ml{color:#fff}
+.mini .card::after{display:none}
+.mini .card.sel{transform:translateY(-3px);box-shadow:0 0 0 2px var(--hi),0 0 10px rgba(159,214,255,.7)}
+
+/* cards */
+.slotc{position:absolute}
+.card{position:absolute;inset:0;width:100%;height:100%;border-radius:6px;color:var(--ink);font-family:var(--font);text-align:left;
+  background:linear-gradient(165deg,#4f8cba 0%,#35719e 42%,#255c86 100%);
+  border:1px solid rgba(200,232,255,.5);overflow:hidden;
+  --depth:0 0 0 transparent;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -14px 22px rgba(0,20,45,.28),inset 1px 0 0 rgba(255,255,255,.08),
+    0 1px 0 #2b628c,0 2px 0 #1d4a6f,var(--depth),0 3px 3px rgba(0,0,0,.35),0 10px 16px rgba(0,0,0,.38);
+  transition:transform .22s var(--ease),box-shadow .22s var(--ease),opacity .3s}
+.card::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:radial-gradient(130% 55% at 18% 0%,rgba(255,255,255,.16),transparent 62%)}
+.d2 .card{--depth:0 3px 0 -1px #1a4a70,0 4px 0 -1px rgba(200,232,255,.45)}
+.d3 .card{--depth:0 3px 0 -1px #1a4a70,0 4px 0 -1px rgba(200,232,255,.45),0 7px 0 -2px #153f62,0 8px 0 -2px rgba(200,232,255,.35)}
+.card.lightf{background:linear-gradient(165deg,#f2faff 0%,#cfe9f8 45%,#9fcbe6 100%);color:var(--navy);border-color:rgba(255,255,255,.7)}
+.card.lightf::after{background:radial-gradient(130% 55% at 18% 0%,rgba(255,255,255,.55),transparent 62%)}
+
+/* numbers: they glow and twinkle like the refinement screen */
+.num{position:absolute;top:7px;display:flex;flex-direction:column;align-items:center;gap:7px;font-size:29px;font-weight:500;line-height:30px}
+.num.l{left:8px}.num.r{right:8px}
+.num.round{color:var(--grn)}.num.square{color:var(--blu)}
+.num b{display:inline-block;font-weight:500;text-shadow:0 0 3px rgba(255,255,255,.35),0 1px 1px rgba(0,30,60,.35);animation:wig var(--d,3.4s) ease-in-out var(--dl,0s) infinite}
+.mk{display:block;animation:none;width:14px;height:14px;background:currentColor;box-shadow:0 0 3px rgba(255,255,255,.35),0 1px 1px rgba(0,30,60,.35)}
+.mk.round{border-radius:50%;color:var(--grn)}.mk.square{border-radius:2px;color:var(--blu)}
+/* the numbers wiggle a little, like the ones on the refinement screen */
+@keyframes wig{0%,100%{transform:translateX(0)}
+  20%{transform:translateX(-2px) rotate(-.5deg)}
+  45%{transform:translateX(1.5px) rotate(.5deg)}
+  70%{transform:translateX(-1.2px)}
+  85%{transform:translateX(2px) rotate(.3deg)}}
+.goat{position:absolute;left:50%;top:42px;transform:translateX(-50%);font-size:15px;font-weight:600;letter-spacing:.06em;padding:2px 6px;
+  border:1px solid var(--hi);border-radius:3px;color:var(--hi)}
+.card.wild{background:linear-gradient(135deg,#3f8f86 0%,#3a7aa3 50%,#2f6a97 100%)}
+
+/* employees and special figures */
+.cname{position:absolute;left:4px;right:4px;top:12px;text-align:center;font-size:15px;font-weight:600;line-height:1.1;white-space:normal}
+.ctag{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;font-size:13px;font-weight:600;letter-spacing:.06em;padding:2px 5px;
+  border:1px solid currentColor;border-radius:3px;white-space:nowrap}
+.ty-main .ctag{top:44px;bottom:auto}
+.ty-special .inset{position:absolute;inset:5px;border:1px solid currentColor;border-radius:3px;opacity:.5}
+.ty-special .cname{left:7px;right:7px;top:50%;transform:translateY(-50%);font-size:13px;font-weight:500;line-height:1.15;letter-spacing:-.01em}
+.ty-special .ctag{bottom:14px}
+
+/* backs */
+.card.back{background:
+  repeating-linear-gradient(45deg,transparent 0 6px,rgba(220,240,255,.14) 6px 7px),
+  repeating-linear-gradient(-45deg,transparent 0 6px,rgba(220,240,255,.14) 6px 7px),
+  linear-gradient(165deg,#4f8dbb 0%,#3b77a5 55%,#2d6792 100%)}
+.card.back .inset{display:none}
+.lockedz .card.back{filter:brightness(.86) saturate(.85)}
+.card.back.adm{background:linear-gradient(165deg,#173d5f 0%,#0d2944 55%,#081d33 100%)}
+.drop{position:absolute;right:12px;bottom:12px;width:20px;height:auto;fill:var(--hi)}
+.pill{position:absolute;height:19px;min-width:26px;padding:0 6px;border-radius:10px;font-size:14px;font-weight:600;line-height:19px;text-align:center;
+  background:linear-gradient(180deg,#eaf7ff,#b4dcf2);color:var(--navy);box-shadow:0 3px 6px rgba(0,0,0,.45);z-index:3}
+.cnt{position:absolute;right:4px;bottom:4px;z-index:3;font-size:13px;font-weight:600;line-height:16px;padding:0 4px;border-radius:3px;
+  background:rgba(3,14,26,.82);color:var(--ink);border:1px solid rgba(159,214,255,.45)}
+.waste{position:absolute;border-radius:6px;background:linear-gradient(165deg,#12324f,#061a2d);border:1px solid rgba(159,214,255,.22);box-shadow:0 6px 10px rgba(0,0,0,.45)}
+
+/* a card that is still turning over in flight shows its back */
+.card.flipback{background:linear-gradient(165deg,#173d5f,#081d33)!important}
+.card.flipback > *{visibility:hidden}
+.under{pointer-events:none}
+.under .card{filter:brightness(.8)}
+.under .num b{animation:none}
+/* card states */
+.card.sel{transform:translateY(-9px) scale(1.04);border:2px solid #d9f0ff;box-shadow:0 0 0 1px rgba(159,214,255,.4),0 0 18px rgba(159,214,255,.55),0 12px 16px rgba(0,0,0,.55)}
+.card.cand{outline:2px dashed var(--hi);outline-offset:4px;overflow:visible}
+.card.spot{outline:3px solid #ffe3a3;outline-offset:3px;transform:scale(1.06);z-index:6;overflow:visible}
+.card.dim{opacity:.45}
+.stripes{position:absolute;inset:0;border-radius:6px;background:repeating-linear-gradient(0deg,rgba(3,14,26,.55) 0 1px,transparent 1px 3px);pointer-events:none}
+.cobel{position:absolute;left:-6px;right:-6px;top:50%;height:26px;margin-top:-13px;transform:rotate(-12deg);z-index:2;
+  background:linear-gradient(180deg,#ffb3aa,#e8766a);color:#3a0c08;font-size:16px;font-weight:700;letter-spacing:.1em;line-height:26px;text-align:center;
+  box-shadow:0 3px 8px rgba(0,0,0,.5)}
+.pickable{outline:2px dashed var(--hi);outline-offset:5px;border-radius:6px}
+.picked{outline:3px solid #d9f0ff;outline-offset:5px;border-radius:6px;box-shadow:0 0 18px rgba(159,214,255,.5)}
+.hit{outline:2px dashed #ffe3a3;outline-offset:5px;border-radius:6px}
+.shake{animation:shake .5s ease-in-out 2}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-3px) rotate(-2deg)}75%{transform:translateX(3px) rotate(2deg)}}
+.dash{position:absolute;border:1px dashed rgba(159,214,255,.35);border-radius:6px}
+
+/* buttons */
+.btn{position:absolute;z-index:25;border-radius:6px;font-weight:500;font-size:30px;letter-spacing:.03em;text-align:center;
+  background:linear-gradient(180deg,#e6f5ff 0%,#a6d4ef 100%);color:var(--navy);box-shadow:inset 0 1px 0 #fff,0 4px 0 #3f7aa3,0 8px 14px rgba(0,0,0,.45)}
+.btn:active{transform:translateY(3px);box-shadow:inset 0 1px 0 #fff,0 1px 0 #3f7aa3,0 3px 6px rgba(0,0,0,.4)}
+.btn.ghost{background:rgba(8,33,58,.6);color:var(--ink);border:2px solid var(--hi);box-shadow:0 6px 12px rgba(0,0,0,.35)}
+.btn.ghost:active{background:rgba(159,214,255,.15)}
+.btn.off{background:transparent;color:#5f81a0;border:2px dashed #3d6688;box-shadow:none;cursor:default}
+.btn.off:active{transform:none}
+.totals{display:flex;align-items:center;justify-content:center;gap:30px;height:100%;font-size:35px;font-weight:500}
+.totals span{display:flex;align-items:center;gap:8px}
+.chev{position:absolute;stroke:#4f7c9d;stroke-width:5;fill:none;stroke-linecap:round;stroke-linejoin:round}
+
+/* status */
+.status{position:absolute;font-size:17px;line-height:20px}
+.flags{color:var(--dim);font-size:16px;font-weight:500;letter-spacing:.04em;height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.said{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+
+/* panels */
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:20;background:linear-gradient(180deg,#0f2d4c 0%,#071a2f 100%);
+  border-top:2px solid var(--hi);box-shadow:0 -10px 24px rgba(0,0,0,.55)}
+.sheet.enter{animation:sheetIn .5s cubic-bezier(.2,1.25,.35,1) both}
+/* the panel's parts arrive one after another */
+.sheet.enter .st{opacity:0;animation:stIn .38s cubic-bezier(.2,.9,.3,1) forwards}
+.sheet.enter .st1{animation-delay:.22s}.sheet.enter .st2{animation-delay:.3s}.sheet.enter .st3{animation-delay:.38s}.sheet.enter .st4{animation-delay:.48s}
+.sheet.enter .anncard .card{animation:slam .62s cubic-bezier(.2,1.3,.4,1) .08s both}
+.sheet.enter .anncard::before{content:"";position:absolute;inset:-6px;border-radius:10px;pointer-events:none;
+  box-shadow:0 0 0 2px var(--hi),0 0 26px 6px rgba(159,214,255,.55);opacity:0;animation:burst .9s ease-out .32s}
+.sheet.enter .anncard.bad::before{box-shadow:0 0 0 2px #ffb3aa,0 0 26px 6px rgba(255,138,128,.55)}
+.sheet.leave{animation:sheetOut .32s cubic-bezier(.5,0,.75,.3) forwards}
+.btn.enter{animation:btnIn .45s cubic-bezier(.2,1.3,.4,1) .45s both}
+@keyframes sheetIn{from{transform:translateY(110%)}to{transform:none}}
+@keyframes sheetOut{to{transform:translateY(110%);opacity:.4}}
+@keyframes stIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes slam{0%{transform:scale(1.6) rotate(-8deg);opacity:0}55%{transform:scale(.94) rotate(1deg);opacity:1}100%{transform:none}}
+@keyframes burst{0%{opacity:.95;transform:scale(.9)}100%{opacity:0;transform:scale(1.35)}}
+@keyframes jolt{0%,100%{transform:none}20%{transform:translateX(-5px) rotate(-2deg)}40%{transform:translateX(5px) rotate(2deg)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+@keyframes btnIn{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+/* a special figure turning up on the grid or off the pile glows */
+.card.spot{animation:spotGlow 1.1s ease-in-out infinite}
+@keyframes spotGlow{0%,100%{box-shadow:0 0 0 0 rgba(255,227,163,.0),0 10px 16px rgba(0,0,0,.45)}50%{box-shadow:0 0 0 6px rgba(255,227,163,.25),0 0 30px 8px rgba(255,227,163,.45),0 10px 16px rgba(0,0,0,.45)}}
+/* an employee's box lights up when a half arrives or the pair is reunited */
+.box.pop{animation:boxPop .7s cubic-bezier(.2,1.3,.4,1)}
+@keyframes boxPop{0%{transform:scale(1)}35%{transform:scale(1.08);box-shadow:0 0 22px rgba(159,214,255,.7)}100%{transform:none}}
+/* refined cards meet, flash and vanish */
+.flash{position:absolute;width:140px;height:140px;margin:-70px 0 0 -70px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,rgba(230,248,255,.95) 0%,rgba(159,214,255,.55) 30%,transparent 70%);animation:flash .6s ease-out forwards}
+@keyframes flash{0%{transform:scale(.2);opacity:0}30%{opacity:1}100%{transform:scale(1.6);opacity:0}}
+@keyframes rise{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+.wrap{position:absolute;white-space:normal;line-height:20px;font-size:17px}
+
+/* log and rules */
+.scroll{position:absolute;left:0;right:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.logl{position:relative;padding:3px 12px 5px 28px;font-size:15px;line-height:19px}
+.logl::before{content:"";position:absolute;left:14px;top:10px;width:3px;height:3px;background:var(--dim)}
+.logl.good::before{left:12px;top:8px;width:7px;height:7px;background:var(--grn);box-shadow:0 0 6px var(--grn)}
+.logl.bad::before{left:12px;top:8px;width:7px;height:7px;background:none;border:2px solid var(--coral)}
+.logl.turn{border-bottom:1px dotted var(--line);margin-bottom:4px}
+.rtext{position:absolute;left:16px;right:16px;top:112px;bottom:76px;overflow-y:auto;font-size:22px;line-height:30px}
+.rtext p{margin:0 0 22px}
+.empc{position:absolute;width:84px;height:96px;border-radius:5px}
+.empc.inn{background:linear-gradient(165deg,#f2faff,#9fcbe6);color:var(--navy);box-shadow:0 6px 12px rgba(0,0,0,.5)}
+.empc.out{background:linear-gradient(165deg,#1f4f73,#0b2540);border:1px solid rgba(159,214,255,.4);box-shadow:0 6px 12px rgba(0,0,0,.45)}
+.empc.none{border:2px dashed rgba(159,214,255,.4)}
+.empc .wrap{left:4px;right:4px;top:16px;text-align:center;font-size:16px;font-weight:500}
+.ending{position:absolute;inset:0;animation:endBg .6s ease-out both}
+.ending .e{opacity:0;animation:eUp .6s cubic-bezier(.2,.9,.3,1) both}
+.ending .e0{animation-delay:.15s}.ending .e2{animation-delay:.75s}.ending .e3{animation-delay:1.65s}.ending .e4{animation-delay:1.95s}
+.ending .etitle{animation:eTitle .9s cubic-bezier(.2,1.2,.35,1) .3s both}
+.ending .erule{transform-origin:50% 50%;animation:eRule .7s cubic-bezier(.3,.9,.3,1) .6s both}
+.ending .edeal{position:absolute;inset:0;pointer-events:none;animation:eDeal .6s cubic-bezier(.2,1.1,.4,1) both}
+.ending.win .etitle{text-shadow:0 0 18px rgba(166,245,207,.55)}
+.ending.lose .etitle{animation:eTitle .9s cubic-bezier(.2,1.2,.35,1) .3s both,flicker 2.6s steps(1) 1.2s 2}
+.ending.lose::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(3,14,26,.18) 0 2px,transparent 2px 4px);
+  animation:scan 1.4s ease-out both}
+.drift{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.drift span{position:absolute;bottom:-40px;font-weight:500;opacity:0;text-shadow:0 0 8px currentColor;animation-name:driftUp;animation-timing-function:linear;animation-iteration-count:infinite}
+@keyframes endBg{from{opacity:0;backdrop-filter:blur(0)}to{opacity:1}}
+@keyframes eUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes eTitle{0%{opacity:0;transform:scale(1.6);letter-spacing:.25em;filter:blur(6px)}60%{opacity:1;filter:blur(0)}100%{opacity:1;transform:none;letter-spacing:0}}
+@keyframes eRule{from{transform:scaleX(0);opacity:0}to{transform:none;opacity:.55}}
+@keyframes eDeal{0%{opacity:0;transform:scale(.9)}100%{opacity:1;transform:none}}
+.drift span i{font-style:normal;display:inline-block}
+.drift span i.scary{color:#ff4b4b;text-shadow:0 0 10px #ff2a2a;animation:scary .9s steps(1,end)}
+@keyframes scary{0%{transform:translate(0,0)}8%{transform:translate(-3px,1px) rotate(-6deg)}16%{transform:translate(3px,-1px) rotate(5deg)}24%{transform:translate(-2px,-2px) rotate(-4deg)}32%{transform:translate(2px,2px) rotate(7deg)}40%{transform:translate(-3px,0) rotate(-3deg)}48%{transform:translate(1px,-2px) rotate(4deg)}56%{transform:translate(-1px,1px)}64%,100%{transform:none}}
+@keyframes driftUp{0%{opacity:0;transform:translateY(0)}12%{opacity:.75}80%{opacity:.5}100%{opacity:0;transform:translateY(-900px) translateX(20px)}}
+@keyframes flicker{0%,100%{opacity:1}8%{opacity:.35}10%{opacity:1}52%{opacity:.6;transform:translateX(2px)}54%{opacity:1;transform:none}}
+@keyframes scan{0%{opacity:1;transform:translateY(-100%)}100%{opacity:.35;transform:none}}
+@media (prefers-reduced-motion:reduce){.ending *,.ending,.ending::after{animation:none!important;opacity:1!important}.drift{display:none}
+.num b,.shake,.sheet,.sheet *,.card.spot,.box.pop,.btn.enter{animation:none!important;opacity:1!important}.card{transition:none}}
+</style>
+</head>
+<body>
+<div id="stage"><div id="panel"><div id="scr"></div><div id="fx"></div></div></div>
+<script id="engine">
+
+/* ===================== ENGINE (no DOM) — Version 2 rules ===================== */
+var CHARS = {K:'Mark S.',Q:'Helly R.',J:'Dylan G.',A:'Irving B.'};
+var CHAR_ORDER = ['K','Q','J','A'];
+var LAYERS = [1,3,4,4];
+var ADMIN = {1:2,2:2,3:2,4:4,5:4,6:4,7:2,8:2,9:2,10:2};
+var SPECIALS = {kier:'Kier Eagan',dieter:'Dieter Eagan',casey:'Ms. Casey',drummond:'Mr. Drummond',graner:'Doug Graner',
+  milchick:'Seth Milchick',cobel:'Harmony Cobel',reghabi:'Reghabi',jame:'Jame Eagan',gemma:'Gemma'};
+var G = null;
+var onSnap = null;
+function snap(kind,spot,extra){if(onSnap)onSnap(kind,spot||null,extra||null);}
+
+function rnd(n){return Math.floor(Math.random()*n);}
+function pick(a){return a[rnd(a.length)];}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=rnd(i+1),t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function zoneOf(i){return Math.floor(i/4);}
+
+function mkSpecial(fx,id,adm){return {id:id,type:'special',fx:fx,name:SPECIALS[fx],faceUp:false,adm:!!adm};}
+function lab(c){
+  if(c.wild)return 'Emile the Goat'+(c.faceUp&&c.val?' (worth '+c.val+')':'');
+  if(c.type==='num')return c.val+' '+(c.red?'round':'square');
+  if(c.type==='main')return c.name+' ('+(c.red?'innie':'outie')+')';
+  return c.name;
+}
+function log(text,kind){G.log.push({t:G.turn,x:text,k:kind||''});if(G.log.length>80)G.log.shift();}
+
+function newGame(opts){
+  var n=0,gridNumsAll=[],admin=[],v,k,mains=[];
+  for(v=2;v<=10;v++)for(k=0;k<4;k++)gridNumsAll.push({id:'n'+(n++),type:'num',val:v,red:k<2,faceUp:false});
+  for(v=1;v<=10;v++)for(k=0;k<ADMIN[v];k++)admin.push({id:'n'+(n++),type:'num',val:v,red:k%2===0,faceUp:false,adm:true});
+  CHAR_ORDER.forEach(function(ch){
+    mains.push({id:ch+'D',type:'main',ch:ch,red:true,name:CHARS[ch],faceUp:false});
+    mains.push({id:ch+'S',type:'main',ch:ch,red:false,name:ch==='Q'?'Helena':CHARS[ch],faceUp:false});
+  });
+  var goat={id:'GT',type:'num',wild:true,val:0,red:true,name:'Emile',faceUp:false};
+  var gemma=mkSpecial('casey','GM',1);gemma.name='Gemma';              // same ability as Ms. Casey, but lives in the pile
+  var draw=shuffle(admin.concat([mkSpecial('dieter','KC',1),gemma,mkSpecial('graner','JC',1),mkSpecial('milchick','BJ',1),
+    mkSpecial('cobel','RJ',1),mkSpecial('reghabi','RG',1),mkSpecial('jame','JE',1)]));
+  var rest=shuffle(gridNumsAll.concat(mains,[goat,mkSpecial('drummond','JH'),mkSpecial('casey','QH')]));
+  var stacks=[];for(var i=0;i<16;i++)stacks.push([]);
+  stacks[9].push(mkSpecial('kier','KH'));                      // Kier placed first, position 10
+  for(i=0;i<16;i++){while(stacks[i].length<LAYERS[zoneOf(i)])stacks[i].push(rest.pop());}
+  G={v:2,stacks:stacks,unlocked:[true,false,false,false],draw:draw,hand:[],waiting:[],paired:[],gone:[],total:81,
+     lastPair:null,blocked:null,lockZone:null,hellyPause:false,hallPending:false,hallPass:false,defianceUsed:false,
+     reshuffled:false,seen:{},pending:null,queue:[],over:null,turn:0,log:[],ann:null,dealing:true,opts:opts||{lenient:false}};
+  log('A new quarter begins. Zone 1 is open; Zones 2, 3 and 4 are locked.','');
+  snap('deal');
+  settle();
+  G.dealing=false;
+  return G;
+}
+
+/* ---- queries ---- */
+function topOf(i){var s=G.stacks[i];return s.length?s[s.length-1]:null;}
+function rawTops(){var out=[];for(var i=0;i<16;i++){var c=topOf(i);if(c&&c.faceUp)out.push({c:c,i:i});}return out;}
+function gridTops(){return rawTops().filter(function(o){return zoneOf(o.i)!==G.lockZone;});}   // Drummond's locked zone is out of use
+function gridNums(){return gridTops().filter(function(o){return o.c.type==='num'&&o.c.id!==G.blocked;});}
+function gridMains(){return gridTops().filter(function(o){return o.c.type==='main';});}
+function drawnStack(){return G.hand.filter(function(c){return !c.keep;});}
+function handTop(){var d=drawnStack();return d.length?d[d.length-1]:null;}
+function usableHand(){var t=handTop();return G.hand.filter(function(c){return c.keep;}).concat(t?[t]:[]);}
+function usableNums(){return gridNums().map(function(o){return o.c;}).concat(usableHand());}
+function sums(cards){var s={0:1};cards.forEach(function(c){Object.keys(s).forEach(function(k){s[+k+c.val]=1;});});delete s[0];return s;}
+function hasValidPair(){
+  var u=usableNums(),w=u.filter(function(c){return c.wild;})[0],opts=w?[true,false]:[null];
+  for(var n=0;n<opts.length;n++){
+    var side=function(c){return c.wild?opts[n]:c.red;};
+    var r=sums(u.filter(function(c){return side(c);})),b=sums(u.filter(function(c){return !side(c);}));
+    for(var k in r)if(b[k])return true;
+  }
+  return false;
+}
+function canReshuffle(){return !G.reshuffled&&G.stacks.slice(8,12).some(function(s){return s.some(function(c){return !c.faceUp;});});}
+function canDraw(){return !G.over&&!G.pending&&G.draw.length>0;}   // drawing is allowed even if a pair was missed
+function isPaired(ch){return G.paired.some(function(p){return p.ch===ch;});}
+function selectionTotals(ids){
+  var r=0,b=0,nr=0,nb=0;usableNums().forEach(function(c){if(ids.indexOf(c.id)>=0){if(c.red){r+=c.val;nr++;}else{b+=c.val;nb++;}}});
+  return {r:r,b:b,ok:nr>0&&nb>0&&r===b};
+}
+// Priority rule: among identical usable grid cards, the one in the earliest position must be used first.
+function priorityFix(ids){
+  var gn=gridNums(),out=ids.slice(),changed=false;
+  gn.forEach(function(o){
+    if(o.c.wild||out.indexOf(o.c.id)<0)return;
+    var first=gn.filter(function(q){return !q.c.wild&&q.c.val===o.c.val&&q.c.red===o.c.red&&out.indexOf(q.c.id)<0&&q.i<o.i;})[0];
+    if(first){out[out.indexOf(o.c.id)]=first.c.id;changed=true;}
+  });
+  return {ids:out,changed:changed};
+}
+function findCard(id){
+  for(var i=0;i<16;i++)for(var j=0;j<G.stacks[i].length;j++)if(G.stacks[i][j].id===id)return {c:G.stacks[i][j],i:i,j:j};
+  return null;
+}
+
+/* ---- mutations ---- */
+function takeFromGrid(id){var f=findCard(id);if(f)G.stacks[f.i].splice(f.j,1);return f;}
+function pickStack(){
+  var idx=[];for(var i=0;i<16;i++)if(G.stacks[i].length)idx.push(i);
+  if(!idx.length)for(i=0;i<16;i++)idx.push(i);
+  return pick(idx);
+}
+function insertHidden(card,k){
+  card.faceUp=false;var st=G.stacks[k];
+  if(G.unlocked[zoneOf(k)]&&st.length&&st[st.length-1].faceUp)st.splice(st.length-1,0,card);else st.push(card);
+}
+function stackList(ks){
+  if(ks.length>1&&ks[0]===ks[1])return 'the same stack in Zone '+(zoneOf(ks[0])+1);
+  var z=[];ks.forEach(function(k){if(z.indexOf(zoneOf(k)+1)<0)z.push(zoneOf(k)+1);});z.sort();
+  return (ks.length>1?'stacks':'a stack')+' in Zone'+(z.length>1?'s ':' ')+z.join(' and ');
+}
+// Log an ability and hold it on screen (with the cards and stacks it touches) before it is carried out.
+function say(c,title,text,kind,o){
+  o=o||{};
+  log(title+(/[!?]$/.test(title)?' ':': ')+text,kind);
+  G.ann={card:c,title:title,text:text,spots:o.spots||[],stacks:o.stacks||[],limbo:o.limbo||[],draw:!!o.draw,choice:!!o.choice};
+  snap('announce');var a=G.ann;G.ann=null;return a;
+}
+function toWaiting(card,why){
+  takeFromGrid(card.id);card.faceUp=true;G.waiting.push(card);
+  log(lab(card)+' '+why+' and waits aside for '+(card.red?'the outie':'the innie')+'.','good');
+}
+function mainCards(ch){
+  var found=[];
+  gridMains().forEach(function(o){if(o.c.ch===ch)found.push(o.c);});
+  G.waiting.forEach(function(c){if(c.ch===ch)found.push(c);});
+  return found;
+}
+function mateWaiting(ch){return G.waiting.some(function(w){return w.ch===ch;});}
+function caseyMains(){return gridMains().filter(function(o){return !mateWaiting(o.c.ch);});}
+function pairable(){return CHAR_ORDER.filter(function(ch){return !isPaired(ch)&&!(ch==='Q'&&G.hellyPause)&&mainCards(ch).length===2;});}
+function actPair(ch){
+  if(G.over||G.pending||pairable().indexOf(ch)<0)return false;
+  beginTurn();
+  var found=mainCards(ch);
+  found.forEach(function(c){takeFromGrid(c.id);G.waiting=G.waiting.filter(function(w){return w.id!==c.id;});c.faceUp=true;});
+  G.paired.push({ch:ch,cards:found});
+  log(CHARS[ch]+' is paired: innie and outie are reunited ('+G.paired.length+' of 4).','good');snap('pair');
+  if(G.paired.length===4){G.over='win';G.queue=[];log('You hit quota! All main characters are paired.','good');snap('end');return true;}
+  settle();return true;
+}
+function updateUnlocks(){
+  var ch=false,z1=0,i,z;
+  for(i=0;i<4;i++)z1+=G.stacks[i].filter(function(c){return c.type==='num';}).length;
+  if(!G.unlocked[1]&&z1<=2){G.unlocked[1]=true;ch=true;log('Zone 2 unlocked: two number cards or fewer remain in Zone 1.','good');snap('unlock');}
+  for(z=2;z<4;z++){
+    if(G.unlocked[z]||!G.unlocked[z-1])continue;
+    var n=0;for(i=(z-1)*4;i<z*4;i++)if(G.stacks[i].some(function(c){return !c.faceUp;}))n++;
+    if(n<=1){G.unlocked[z]=true;ch=true;log('Zone '+(z+1)+' unlocked: at most one stack in Zone '+z+' still hides a card.','good');snap('unlock');}
+  }
+  // No number card is face up anywhere on the grid: the next locked zone opens so play can go on.
+  if(!ch&&!G.dealing){
+    var pendingFlip=false;
+    for(i=0;i<16;i++){var c=topOf(i);if(c&&!c.faceUp&&G.unlocked[zoneOf(i)])pendingFlip=true;}
+    z=G.unlocked.indexOf(false);
+    if(!pendingFlip&&z>0&&!rawTops().some(function(o){return o.c.type==='num';})){
+      G.unlocked[z]=true;ch=true;log('Zone '+(z+1)+' unlocked: no number card is left face up on the grid.','good');snap('unlock');
+    }
+  }
+  return ch;
+}
+function revealOne(){
+  // pass 1: numbers and employees; pass 2: special figures, so their choices see every card turned with them
+  for(var pass=0;pass<2;pass++)for(var i=0;i<16;i++){
+    var c=topOf(i);
+    if(c&&!c.faceUp&&G.unlocked[zoneOf(i)]&&((c.type==='special')===(pass===1))){c.faceUp=true;onReveal(c,i);return true;}
+  }
+  return updateUnlocks();
+}
+function rollGoat(c){
+  var d=G.gone.filter(function(x){return x.type==='num'&&!x.wild;});
+  if(d.length){var s=pick(d);c.val=s.val;return 'a random card from the discard pile ('+lab(s)+')';}
+  c.val=1+rnd(6);return 'a die roll, as the discard pile is empty';
+}
+function onReveal(c,i){
+  var pos='Zone '+(zoneOf(i)+1);
+  if(c.wild){var how=rollGoat(c);log('Emile the Goat is revealed in '+pos+'. He is worth '+c.val+', set by '+how+', and counts as round or square, whichever you choose.','good');snap('reveal',c.id);return;}
+  if(c.type==='num'){if(!G.dealing)log('Revealed '+lab(c)+' in '+pos+'.');snap('reveal');return;}
+  if(c.type==='main'){
+    log(lab(c)+' is revealed in '+pos+'.');snap('reveal',c.id);
+    if(mateWaiting(c.ch))return;            // stays on the grid; the player taps it to pair
+    if(c.ch==='Q'){toWaiting(c,'exits the stack by Free Will');snap('move');}
+    else if(G.hallPass){toWaiting(c,'uses the Hall Pass');snap('move');}
+    return;
+  }
+  log(lab(c)+' is revealed in '+pos+'.',c.fx==='kier'||c.fx==='casey'?'good':'bad');
+  snap('special',c.id);
+  G.stacks[i].pop();G.gone.push(c);
+  snap('effect',null,applySpecial(c,i));
+}
+function revealedMains(){return gridMains().map(function(o){return o.c;}).concat(G.waiting);}
+function applySpecial(c,at){
+  var ids=function(a){return a.map(function(o){return o.c.id;});};
+  if(c.fx==='kier'){
+    var ns=gridNums();
+    if(ns.length){G.pending={type:'kier',max:2,ann:say(c,'Lumon always provides!','You may move up to two numerical cards away from their stacks.','good',{spots:ids(ns),choice:true})};}
+    else say(c,'Lumon always provides!','But no numerical card is face up. No effect.','');
+  }else if(c.fx==='casey'){
+    var ms=caseyMains(),n2=gridNums();
+    if(ms.length===1){
+      var m=ms[0].c;
+      say(c,'Wellness Session',c.name+' escorts '+lab(m)+' out of the grid to wait for '+(m.red?'the outie':'the innie')+'.','good',{spots:[m.id]});
+      toWaiting(m,'is escorted out by '+c.name);
+    }
+    else if(ms.length){G.pending={type:'casey',mode:'main',max:1,who:c.name,ann:say(c,'Wellness Session',c.name+' can set one unmatched character aside to wait for their pair.','good',{spots:ids(ms),choice:true})};}
+    else if(n2.length){G.pending={type:'casey',mode:'num',max:1,who:c.name,ann:say(c,'Wellness Session','No unmatched character is on the grid, so '+c.name+' can move one numerical card away.','good',{spots:ids(n2),choice:true})};}
+    else say(c,'Wellness Session',c.name+' finds nobody to help. No effect.','');
+  }else if(c.fx==='drummond'){
+    var z=at===undefined?-1:zoneOf(at);
+    // a zone is "in use" when it is unlocked and has a face-up number card to refine with
+    var lock=z>0&&G.stacks.slice(z*4,z*4+4).some(function(s){return s.length;})&&numsOutside(z);
+    say(c,'Workplace Reforms',(lock?'Zone '+(z+1)+' is locked until your next refined pair. ':z===0?'He cannot lock Zone 1. ':z>0?'He cannot lock Zone '+(z+1)+', as no other zone has a face-up number card to refine with. ':'')+
+      'The order of the draw pile and of every Zone 4 stack is reversed.','bad',{stacks:[12,13,14,15],draw:true});
+    if(lock)G.lockZone=z;
+    G.draw.reverse();
+    for(var i=12;i<16;i++){var st=G.stacks[i];if(st.length>1){st.reverse();st.forEach(function(x){x.faceUp=false;});}}
+    return {stacks:[12,13,14,15],draw:true};
+  }else if(c.fx==='graner'){
+    var cand=revealedMains();
+    G.paired.forEach(function(p){cand=cand.concat(p.cards);});
+    if(!cand.length){say(c,'Break Room','No main character has been revealed yet. No effect.','');return null;}
+    var v=pick(cand),wasPaired=isPaired(v.ch),k=15;
+    say(c,'Break Room','Graner sends '+lab(v)+' face down to the bottom of the last stack in Zone 4.'+(wasPaired?' The '+CHARS[v.ch]+' pair is broken; the other half waits aside.':''),'bad',{spots:[v.id],stacks:[k]});
+    if(wasPaired){
+      var p=G.paired.filter(function(q){return q.ch===v.ch;})[0];
+      G.paired=G.paired.filter(function(q){return q!==p;});
+      p.cards.forEach(function(x){if(x.id!==v.id)G.waiting.push(x);});
+    }else{takeFromGrid(v.id);G.waiting=G.waiting.filter(function(w){return w.id!==v.id;});}
+    v.faceUp=false;G.stacks[k].unshift(v);
+    return {stacks:[k]};
+  }else if(c.fx==='dieter'){
+    say(c,'Dieter Eagan','Two cards are drawn from the draw pile. Number cards he draws stay in your hand until you refine them.','good',{draw:true});
+    G.queue.unshift({t:'draw',dieter:1},{t:'draw',dieter:2});
+  }else if(c.fx==='jame'){
+    var rep=['milchick','cobel'].filter(function(f){return G.seen[f];});
+    say(c,'Jame Eagan','Helly\'s Defiance is cancelled for the rest of the quarter, and she cannot be paired until your next refined pair.'+
+      (rep.length?' '+rep.map(function(f){return SPECIALS[f];}).join(' and ')+' ha'+(rep.length>1?'ve':'s')+' already appeared, so their abilit'+(rep.length>1?'ies play':'y plays')+' again.':''),'bad');
+    G.defianceUsed=true;G.hellyPause=true;
+    rep.forEach(function(f){
+      if(G.over||G.pending)return;
+      snap('effect',null,applySpecial({id:f==='milchick'?'BJ':'RJ',type:'special',fx:f,name:SPECIALS[f],faceUp:true}));
+    });
+  }else if(c.fx==='reghabi'){
+    var hid=[];G.stacks.forEach(function(s,n){if(s.some(function(x){return !x.faceUp;}))hid.push(n);});
+    var rv=revealedMains().length;
+    if(!hid.length){say(c,'Reintegration','No stack hides a card for Reghabi to search. No effect.','');return null;}
+    G.pending={type:'reghabi',max:rv?2:4,ann:say(c,'Reintegration',rv
+      ?'Choose up to two stacks. Reghabi searches their hidden cards and frees any match of a revealed main character.'
+      :'No main character is revealed, so choose up to four stacks. Reghabi frees the first hidden main character she finds.','good',{stacks:hid,choice:true})};
+  }else if(c.fx==='cobel'||c.fx==='milchick'){
+    G.seen[c.fx]=true;
+    var helly=G.waiting.filter(function(w){return w.ch==='Q';})[0],defy=!G.defianceUsed&&!!helly;
+    if(defy){
+      G.defianceUsed=true;
+      say(c,'Defiance!','Helly cancels '+c.name+"'s effect. She cannot do this again.",'good',{spots:[helly.id]});
+    }else if(c.fx==='cobel'){
+      if(G.paired.length){
+        var sp=pick(G.paired),ks=[pickStack(),pickStack()];
+        say(c,'Reintegration Check','Cobel splits the '+CHARS[sp.ch]+' pair and hides both cards face down in '+stackList(ks)+'.','bad',
+          {spots:sp.cards.map(function(x){return x.id;}),stacks:ks});
+        G.paired=G.paired.filter(function(q){return q!==sp;});
+        sp.cards.forEach(function(x,n){insertHidden(x,ks[n]);});
+        return {stacks:ks};
+      }
+      var nn=gridNums(),blockedOnGrid=!!(G.blocked&&findCard(G.blocked));
+      if(nn.length+(blockedOnGrid?1:0)<2&&nn.length+(blockedOnGrid?1:0)>0)
+        say(c,'Kier, Chosen One, Kier!','Nobody is paired, and Cobel will not block the only numerical card on the grid. No effect.','');
+      else if(nn.length){var o=pick(nn);
+        say(c,'Kier, Chosen One, Kier!','Nobody is paired, so Cobel blocks '+lab(o.c)+' in Zone '+(zoneOf(o.i)+1)+' until your next refined pair.','bad',{spots:[o.c.id]});
+        G.blocked=o.c.id;}
+      else say(c,'Kier, Chosen One, Kier!','Cobel finds no pair to split and no numerical card to block. No effect.','');
+    }else{
+      var cards=(G.lastPair||[]).filter(function(x){return G.gone.indexOf(x)>=0;});
+      if(cards.length){
+        var dest;
+        if(G.opts.lenient){var open=[];for(var s=0;s<16;s++)if(G.unlocked[zoneOf(s)])open.push(s);dest=cards.map(function(){return pick(open);});}
+        else dest=cards.map(pickStack);
+        say(c,'AGAIN!','Milchick returns your last refined cards ('+cards.map(lab).join(', ')+') '+(G.opts.lenient?'face up':'face down')+' to '+stackList(dest)+'.','bad',{limbo:cards,stacks:dest});
+        G.lastPair=null;G.gone=G.gone.filter(function(x){return cards.indexOf(x)<0;});
+        cards.forEach(function(x,n){x.keep=false;if(G.opts.lenient){x.faceUp=true;G.stacks[dest[n]].push(x);}else insertHidden(x,dest[n]);});
+        return {stacks:dest};
+      }
+      say(c,'AGAIN!','There is no refined pair to return. No effect.','');
+    }
+  }
+  return null;
+}
+function reshuffle(){
+  // only the Administration cards that were not used in pairs go back: the drawn cards still waiting
+  // (Dieter's kept cards stay in play) and the used special figures, Gemma among them
+  var cobelOn=!!G.blocked;
+  var fromHand=G.hand.filter(function(x){return !x.keep;});
+  var fromGone=G.gone.filter(function(x){return x.adm&&x.type==='special'&&!(cobelOn&&x.fx==='cobel');});
+  var back=fromHand.concat(fromGone);
+  say({id:'PILE',type:'special',fx:'pile',name:'Draw pile',faceUp:false,pile:true},'Administration reshuffled',
+    'The draw pile ran out while Zone 3 still hides cards, so the drawn cards that were not used in pairs are reshuffled with all used special figures ('+back.length+' cards) and used once more. Refined pairs stay out.'+
+    (cobelOn?' Cobel stays on the card she blocks.':'')+
+    (G.hallPass?'':' After your next refined pair, main characters get the Hall Pass and exit their stacks when they appear.'),'good',{draw:true});
+  G.hand=G.hand.filter(function(x){return back.indexOf(x)<0;});
+  G.gone=G.gone.filter(function(x){return back.indexOf(x)<0;});
+  back.forEach(function(x){x.faceUp=false;x.keep=false;});
+  G.draw=shuffle(back);G.reshuffled=true;
+  log('Administration reshuffled: '+back.length+' cards (unpaired drawn cards and used special figures) go back into the draw pile.','good');
+  if(!G.hallPass)G.hallPending=true;
+  snap('effect',null,{draw:true});
+}
+function drawOne(q){
+  var dt=q&&q.dieter?"Dieter's "+(q.dieter===1?'first':'second')+' draw':'';
+  if(!G.draw.length){log((dt?dt+': ':'')+'the draw pile is empty; nothing to draw.');return;}
+  var c=G.draw.pop();c.faceUp=true;
+  if(c.type==='num'){
+    G.hand.push(c);
+    if(dt){c.keep=true;log(dt+' is '+lab(c)+'. It stays in your hand until you refine it.','good');}
+    else{var under=drawnStack().length-1;
+      log('You drew '+lab(c)+'.'+(under?' It goes on top of your '+under+' earlier drawn card'+(under>1?'s':'')+', which wait'+(under>1?'':'s')+' underneath until it is used.':' Only the top drawn card can be used.'));}
+    snap('draw');}
+  else{log(dt?dt+' is '+lab(c)+', so its ability applies instead of a number card.':'You drew '+lab(c)+'.',c.fx==='cobel'||c.fx==='milchick'||c.fx==='jame'?'bad':'good');
+    G.gone.push(c);snap('effect',null,applySpecial(c));}
+}
+function numsOutside(z){
+  return rawTops().some(function(o){return o.c.type==='num'&&o.c.id!==G.blocked&&G.unlocked[zoneOf(o.i)]&&zoneOf(o.i)!==z;});
+}
+function safetyNets(){
+  if(G.lockZone!==null&&!numsOutside(G.lockZone)){
+    // the lock may never leave the grid without a usable number card
+    log('No face-up number card is left outside Zone '+(G.lockZone+1)+', so Drummond\'s lock is lifted.','good');
+    G.lockZone=null;snap('unlock');return true;
+  }
+  if(G.blocked&&!gridNums().length){
+    log('Cobel\'s block lifts: it was holding the only number card left on the grid.','good');
+    G.blocked=null;snap('unlock');return true;
+  }
+  return false;
+}
+function autoPair(){
+  for(var n=0;n<CHAR_ORDER.length;n++){
+    var ch=CHAR_ORDER[n];
+    if(isPaired(ch)||(ch==='Q'&&G.hellyPause))continue;
+    var w=G.waiting.filter(function(c){return c.ch===ch;});
+    if(w.length===2){
+      G.waiting=G.waiting.filter(function(c){return c.ch!==ch;});
+      G.paired.push({ch:ch,cards:w});
+      log(CHARS[ch]+'\'s innie and outie both wait aside, so they are reunited ('+G.paired.length+' of 4).','good');snap('pair');
+      if(G.paired.length===4){G.over='win';G.queue=[];log('You hit quota! All main characters are paired.','good');snap('end');}
+      return true;
+    }
+  }
+  return false;
+}
+function settle(){
+  for(;;){
+    if(G.over)return;
+    if(G.pending)return;
+    if(autoPair())continue;
+    if(safetyNets())continue;
+    if(revealOne())continue;
+    if(!G.draw.length&&canReshuffle()){reshuffle();continue;}
+    if(G.queue.length){drawOne(G.queue.shift());continue;}
+    if(!hasValidPair()&&!G.draw.length&&!pairable().length&&(G.lockZone!==null||G.hellyPause)){
+      // nothing else can be done, so the one-round restrictions end early
+      if(G.lockZone!==null){log('No other move is possible, so Drummond\'s lock on Zone '+(G.lockZone+1)+' is lifted.');G.lockZone=null;}
+      if(G.hellyPause){log('No other move is possible, so Helly may be paired again.');G.hellyPause=false;}
+      snap('unlock');continue;
+    }
+    break;
+  }
+  if(!hasValidPair()&&!G.draw.length&&!pairable().length){
+    G.over='lose';log('No valid moves are left and the draw pile is empty. The quarter is lost.','bad');snap('end');
+  }
+}
+function beginTurn(){G.turn++;}
+function pairIds(){var ids=[];pairable().forEach(function(ch){mainCards(ch).forEach(function(c){ids.push(c.id);});});return ids;}
+
+/* ---- player actions ---- */
+function actDraw(){
+  if(!canDraw())return false;
+  beginTurn();
+  drawOne();settle();return true;
+}
+function actRefine(ids){
+  if(G.over||G.pending)return false;
+  var t=selectionTotals(ids);if(!t.ok||priorityFix(ids).changed)return false;
+  beginTurn();
+  var cards=usableNums().filter(function(c){return ids.indexOf(c.id)>=0;});
+  var usedTop=cards.indexOf(handTop())>=0;
+  var reds=cards.filter(function(c){return c.red;}).map(lab).join(' + '),blks=cards.filter(function(c){return !c.red;}).map(lab).join(' + ');
+  cards.forEach(function(c){if(!takeFromGrid(c.id))G.hand=G.hand.filter(function(h){return h.id!==c.id;});});
+  cards.forEach(function(c){c.keep=false;G.gone.push(c);});
+  G.lastPair=cards;
+  log('Refined '+reds+' with '+blks+' (both total '+t.r+').','good');
+  if(usedTop&&handTop())log(lab(handTop())+' is back on top of your drawn cards and can be used again.','good');
+  if(G.blocked){G.blocked=null;log('Cobel steps away; her blocked card is free again.','good');}
+  if(G.lockZone!==null){log('Drummond\'s lock on Zone '+(G.lockZone+1)+' ends.','good');G.lockZone=null;}
+  if(G.hellyPause){G.hellyPause=false;log('Helly may be paired again.','good');}
+  snap('refine');
+  if(G.hallPending&&!G.hallPass){
+    G.hallPass=true;G.hallPending=false;log('Hall Pass is now active.','good');
+    gridMains().forEach(function(o){if(!mateWaiting(o.c.ch)){toWaiting(o.c,'uses the Hall Pass');snap('move');}});
+  }
+  settle();return true;
+}
+function pendingCandidates(){
+  if(!G.pending)return [];
+  if(G.pending.type==='reghabi'){var out=[];G.stacks.forEach(function(s,n){if(s.some(function(x){return !x.faceUp;}))out.push('S'+n);});return out;}
+  if(G.pending.type==='casey'&&G.pending.mode==='main')return caseyMains().map(function(o){return o.c.id;});
+  return gridNums().map(function(o){return o.c.id;});
+}
+function actResolve(ids){
+  var p=G.pending;if(!p||G.over)return false;
+  var cand=pendingCandidates();
+  ids=ids.filter(function(id){return cand.indexOf(id)>=0;}).slice(0,p.max);
+  beginTurn();G.pending=null;
+  var who=p.type==='kier'?"Kier's offer":p.type==='reghabi'?"Reghabi's search":p.who+"'s session";
+  if(!ids.length){log(who+' is declined.');}
+  else if(p.type==='reghabi'){
+    var want=revealedMains().map(function(c){return c.ch;}),freed=[],anyMode=!want.length;
+    ids.forEach(function(sid){
+      G.stacks[+sid.slice(1)].filter(function(x){return !x.faceUp&&x.type==='main';}).forEach(function(x){
+        if(anyMode?freed.length===0:want.indexOf(x.ch)>=0)freed.push(x);
+      });
+    });
+    if(!freed.length)log('Reghabi searches '+ids.length+' stack'+(ids.length>1?'s':'')+' and finds no '+(anyMode?'main character':'match')+'.');
+    freed.forEach(function(x){toWaiting(x,'is found by Reghabi');snap('move');});
+  }
+  else if(p.type==='kier'||p.mode==='num'){
+    var names=ids.map(function(id){var f=takeFromGrid(id);G.gone.push(f.c);return lab(f.c);});
+    log((p.type==='kier'?'Kier':p.who)+' moves away '+names.join(' and ')+'.','good');
+  }else{toWaiting(findCard(ids[0]).c,'is escorted out by '+p.who);}
+  snap('move');
+  settle();return true;
+}
+function cardCount(){
+  var n=G.draw.length+G.hand.length+G.waiting.length+G.gone.length;
+  G.stacks.forEach(function(s){n+=s.length;});G.paired.forEach(function(p){n+=p.cards.length;});return n;
+}
+</script><script>
+/* ===================== UI: the CrossPlay layout, on the refinement screen's colours ===================== */
+// A slightly narrower board than CrossPlay's 480, so everything draws bigger on a phone;
+// spare height goes into taller cards, not empty gaps.
+var W=420,H=800,M=10,TOP_H=42,TRACK_Y=48,TRACK_H=40,BOX_GAP=6,BOX_W=Math.floor((W-2*M-3*BOX_GAP)/4);
+var CW=72,CH=100,CGAP=8,ZONE_W=2*CW+CGAP,ZGAP_X=24,GRID_X=(W-2*ZONE_W-ZGAP_X)/2;
+var PANEL_BTN_Y=0,ZLABEL=22,ZGAP_Y=10,GRID_Y,ZONE_H,GRID_BOTTOM,TRAY_CY,TCW=72,TCH,STATUS_Y,BUTTON_H=52,BUTTONS_Y,PANEL_Y,CHOICE_Y;
+function layout(){
+  CH=92+Math.max(0,Math.min(12,Math.floor((H-810)/6)));TCH=CH+8;
+  GRID_Y=TRACK_Y+TRACK_H+8;ZONE_H=ZLABEL+2*CH+CGAP;GRID_BOTTOM=GRID_Y+2*ZONE_H+ZGAP_Y;
+  TRAY_CY=GRID_BOTTOM+20;STATUS_Y=TRAY_CY+TCH+22;
+  BUTTONS_Y=Math.min(STATUS_Y+56,H-8-BUTTON_H);
+  PANEL_Y=GRID_BOTTOM+2;CHOICE_Y=GRID_BOTTOM+10;PANEL_BTN_Y=Math.min(H-8-BUTTON_H,PANEL_Y+196);   // just under the panel's text, not at the screen's foot
+}
+layout();
+function zoneTop(r){return GRID_Y+r*(ZONE_H+ZGAP_Y);}
+function zoneLeft(c){return GRID_X+c*(ZONE_W+ZGAP_X);}
+function stackRect(i){var z=Math.floor(i/4),k=i%4;return [zoneLeft(z%2)+(k%2)*(CW+CGAP),zoneTop(Math.floor(z/2))+ZLABEL+Math.floor(k/2)*(CH+CGAP),CW,CH];}
+function boxRect(k){return [M+k*(BOX_W+BOX_GAP),TRACK_Y,BOX_W,TRACK_H];}
+function barRect(k,outie){var b=boxRect(k),w=Math.floor((b[2]-12)/2);return [b[0]+4+(outie?w+4:0),b[1]+22,w,13];}
+// The deck and drawn cards stand in the grid's four columns, so they line up with the cards above.
+var PW=72;function PH(){return TCH;}
+function colX(c){return zoneLeft(c>>1)+(c&1)*(CW+CGAP);}
+function drawX(){return colX(set.drawLeft?0:3);}
+function drawY(){return TRAY_CY;}
+// Drawn cards fill the other three columns, newest next to the deck; more than three overlap.
+function handSlots(){return set.drawLeft?[colX(1),colX(2),colX(3)]:[colX(2),colX(1),colX(0)];}
+function handCovered(n){return n>3;}
+// the drawn card sits nearest the pile; kept cards line up after it in the order drawn, so a new one lands in the next free slot
+function handRect(k,n,top){var s=handSlots(),j=top?(k===n-1?0:k+1):k,x=n<=3?s[j]:Math.round(s[0]+(s[2]-s[0])*j/(n-1));return [x,TRAY_CY,TCW,TCH];}
+
+var SAVE_KEY='severance-card-game-v2',SET_KEY='severance-card-game-settings';
+var ABIL={kier:'PROVIDES',dieter:'DRAW TWO',casey:'WELLNESS',drummond:'REFORMS',graner:'BREAK ROOM',cobel:'CHECK',milchick:'AGAIN!',reghabi:'SEARCH',jame:'FOUNDER',gemma:'RETURNS'};
+var BAD={cobel:1,milchick:1,drummond:1,graner:1,jame:1};
+var DELAY={deal:400,reveal:520,special:900,announce:2600,move:850,pair:1000,unlock:700,effect:1250,draw:700,refine:900,end:500,final:0};
+var set={lenient:false,drawLeft:false,played:0,won:0};
+var screen='menu',sel=[],note='',showEnd=false,rulesPage=0,rulesReturn='menu',counted=true;
+var frames=[],playing=false,fast=false,view=null,prevLoc=null,contFn=null,stickyAnn=null,S=1;
+var $=function(id){return document.getElementById(id);};
+onSnap=function(kind,spot,extra){frames.push({s:JSON.stringify(G),kind:kind,spot:spot,extra:extra});};
+
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(G));localStorage.setItem(SET_KEY,JSON.stringify(set));}catch(e){}}
+function load(){
+  try{var t=JSON.parse(localStorage.getItem(SET_KEY)||'null');if(t)for(var k in set)if(k in t)set[k]=t[k];}catch(e){}
+  try{var s=localStorage.getItem(SAVE_KEY);if(!s)return false;var g=JSON.parse(s);
+    if(!g||!g.stacks||g.stacks.length!==16||!g.opts||g.v!==2)return false;G=g;G.ann=null;return cardCount()===G.total;}catch(e){return false;}
+}
+function hasGame(){return !!(G&&!G.over);}
+
+/* ---------- small builders ---------- */
+function esc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+function pos(x,y,w,h){return 'left:'+x+'px;top:'+y+'px;width:'+w+'px;height:'+h+'px';}
+function T(x,y,w,h,text,f,align,cls){return '<div class="t f-'+f+' '+(cls||'')+'" style="'+pos(x,y,w,h)+';line-height:'+h+'px;text-align:'+(align||'center')+'">'+esc(text)+'</div>';}
+function btn(x,y,w,h,label,act,kind){
+  var fs=Math.max(18,Math.min(30,Math.floor((w-20)/(label.length*0.68))));
+  return '<button class="btn '+(kind||'')+'" data-act="'+act+'" style="'+pos(x,y,w,h)+';font-size:'+fs+'px">'+esc(label)+'</button>';}
+function off(x,y,w,h,label){return '<div class="btn off" style="'+pos(x,y,w,h)+';line-height:'+(h-4)+'px;font-size:30px">'+esc(label)+'</div>';}
+function hash(id){var h=0;for(var i=0;i<id.length;i++)h=(h*31+id.charCodeAt(i))|0;return Math.abs(h);}
+var DROP='<svg class="drop" viewBox="0 0 24 30" aria-hidden="true"><path d="M12 1C12 1 2 13 2 20a10 10 0 0 0 20 0C22 13 12 1 12 1z"></path></svg>';
+// The wiggle's place follows the clock, not the moment a card was drawn on screen,
+// so redrawing the board never restarts it.
+function phase(h){var d=9+h%40/10;return (((performance.now()/1000)+h%23/10)%d).toFixed(2);}
+function mark(red){return '<i class="mk '+(red?'round':'square')+'"></i>';}
+
+/* ---------- a card ---------- */
+function cardHTML(c,o){
+  o=o||{};
+  if(c.pile)return '<div class="card back adm"><span class="inset"></span>'+DROP+'</div>';
+  if(!c.faceUp)return '<div class="card back"><span class="inset"></span></div>';
+  var cls='card ty-'+c.type,inner='';
+  if(c.type==='num'){
+    var h=hash(c.id),side=o.side||((h*37)&1?'r':'l');
+    if(c.wild){
+      cls+=' wild';
+      var selW=sel.indexOf(c.id)>=0;
+      inner=selW?'<span class="num '+side+' '+(c.red?'round':'square')+'" style="--d:'+(9+h%40/10)+'s;--dl:-'+phase(h)+'s"><b>'+c.val+'</b>'+mark(c.red)+'</span>'
+               :'<span class="num '+side+'" style="color:#e8f3fb;--d:'+(9+h%40/10)+'s;--dl:-'+phase(h)+'s"><b>'+c.val+'</b></span><span class="goat">GOAT</span>';
+    }else inner='<span class="num '+side+' '+(c.red?'round':'square')+'" style="--d:'+(9+h%40/10)+'s;--dl:-'+phase(h)+'s"><b>'+c.val+'</b>'+mark(c.red)+'</span>';
+  }else if(c.type==='main'){
+    if(c.red)cls+=' lightf';
+    inner='<span class="cname">'+esc(c.name)+'</span><span class="ctag">'+(c.red?'INNIE':'OUTIE')+'</span>';
+  }else{
+    if(BAD[c.fx])cls+=' lightf';
+    // the longest word sets the size, so every name stays inside the card's frame
+    var lw=Math.max.apply(null,c.name.split(' ').map(function(s){return s.length;}));
+    inner='<span class="inset"></span><span class="cname" style="font-size:'+(lw>=8?11:lw>=7?12.5:13)+'px">'+esc(c.name)+'</span>';
+  }
+  if(o.state)cls+=' '+o.state;
+  if((view&&view.spot===c.id)||(G.ann&&G.ann.spots.indexOf(c.id)>=0))cls+=' spot';
+  return '<button class="'+cls+'" data-card="'+c.id+'" aria-label="'+esc(lab(c))+'">'+inner+
+    (G.blocked===c.id?'<span class="cobel">COBEL</span>':'')+(o.stripes?'<span class="stripes"></span>':'')+'</button>';
+}
+function stateOf(c,cand){
+  if(!c.faceUp||playing)return '';
+  var s='';
+  if(G.pending&&G.pending.type!=='reghabi'){s=cand.indexOf(c.id)>=0?'cand':'';}
+  if(sel.indexOf(c.id)>=0)s+=' sel';
+  return s;
+}
+
+/* ---------- the board ---------- */
+function topBar(){
+  return '<div class="a" style="'+pos(M,4,380,34)+';display:flex;align-items:baseline;gap:10px;white-space:nowrap"><span style="font-size:28px;font-weight:500;line-height:34px">Refine &amp; Reunite</span><span class="grey" style="font-size:15px;font-weight:500">the card game</span></div>'+
+    '<button class="a burger" data-act="menu" aria-label="Menu" style="'+pos(W-M-30,6,30,30)+'"><i style="top:7px"></i><i style="top:12px"></i><i style="top:17px"></i></button>'+
+    '<div class="rule" style="left:0;right:0;top:'+TOP_H+'px"></div>';
+}
+function track(cand){
+  var h='';
+  CHAR_ORDER.forEach(function(ch,k){
+    var b=boxRect(k),p=G.paired.filter(function(q){return q.ch===ch;})[0];
+    var cards=p?p.cards:G.waiting.filter(function(c){return c.ch===ch;});
+    h+='<div class="a box'+(p?' done':'')+'" style="'+pos(b[0],b[1],b[2],b[3])+'"><div class="nm">'+esc(CHARS[ch])+'</div></div>';
+    [true,false].forEach(function(red,half){
+      var r=barRect(k,half===1),c=cards.filter(function(x){return x.red===red;})[0];
+      h+='<div class="mini" data-slot="'+ch+(red?'r':'b')+'" style="'+pos(r[0],r[1],r[2],r[3])+'"><span class="ml">'+(red?'INNIE':'OUTIE')+'</span>'+
+        (c?'<button class="card '+(red?'inn':'out')+(!p&&sel.indexOf(c.id)>=0?' sel':'')+'" data-card="'+c.id+'" aria-label="'+esc(lab(c))+'"><span class="ml">'+(red?'INNIE':'OUTIE')+'</span></button>':'')+'</div>';
+    });
+  });
+  return h;
+}
+function grid(cand){
+  var h='',reg=!playing&&G.pending&&G.pending.type==='reghabi';
+  for(var z=0;z<4;z++){
+    var x=zoneLeft(z%2),y=zoneTop(Math.floor(z/2)),label='ZONE '+(z+1)+(G.lockZone===z?'  LOCKED':'');
+    h+='<div class="t'+(G.unlocked[z]?'':' grey')+'" style="'+pos(x,y+3,W-x-6,15)+';line-height:15px;font-size:13px;font-weight:500;letter-spacing:.06em">'+esc(label)+'</div>'+
+      '<div class="rule '+(G.unlocked[z]?'hi':'dot')+'" style="left:'+x+'px;width:'+ZONE_W+'px;top:'+(y+19)+'px"></div>';
+  }
+  for(var i=0;i<16;i++){
+    var r=stackRect(i),st=G.stacks[i],c=st[st.length-1],z2=zoneOf(i);
+    var hl=(G.ann&&G.ann.stacks.indexOf(i)>=0)?' hit':(view&&view.extra&&view.extra.stacks&&view.extra.stacks.indexOf(i)>=0)?' hit shake':'';
+    if(reg)hl=sel.indexOf('S'+i)>=0?' picked':cand.indexOf('S'+i)>=0?' pickable':'';
+    h+='<div class="slotc stack d'+Math.min(st.length,3)+(G.unlocked[z2]?'':' lockedz')+hl+'" data-stack="'+i+'" style="'+pos(r[0],r[1],r[2],r[3])+'">';
+    if(!c)h+='<div class="dash" style="inset:0"></div>';
+    else h+=cardHTML(c,{state:reg?'':stateOf(c,cand),stripes:c.faceUp&&z2===G.lockZone})+(st.length>1?'<span class="cnt">x'+st.length+'</span>':'');
+    h+='</div>';
+  }
+  return h;
+}
+function statusHTML(){
+  var said;
+  if(playing)said=G.log.length?G.log[G.log.length-1].x:'';
+  else if(note)said=note;
+  else if(selMain()&&!G.pending)said='Tap the other half to pair.';
+  else if(G.over==='win')said='Quota reached. Every innie has found their outie.';
+  else if(G.over==='lose')said='The quarter is lost. Start a new one from the menu.';
+  else{var l=G.log.filter(function(x){return x.t===G.turn&&!/^You drew /.test(x.x);}).pop();
+    said=l?l.x:'Refine round and square numbers with equal totals, pair revealed characters, or draw.';}
+  var f=[];
+  if(!G.over){
+    if(G.lockZone!==null)f.push('ZONE '+(G.lockZone+1)+' LOCKED');
+    if(G.hallPass)f.push('HALL PASS');
+    if(G.hallPending)f.push('HALL PASS SOON');
+    if(G.hellyPause)f.push('HELLY PAUSED');
+    if(G.blocked)f.push('COBEL BLOCKING');
+    if(!G.defianceUsed&&G.waiting.some(function(w){return w.ch==='Q';}))f.push('DEFIANCE READY');
+  }
+  return '<div class="rule" style="left:'+M+'px;right:'+M+'px;top:'+(STATUS_Y-10)+'px;height:1px"></div>'+
+    '<div class="status" data-act="log" style="'+pos(M,STATUS_Y,W-2*M,BUTTONS_Y-STATUS_Y-8)+'">'+
+    (f.length?'<div class="flags">'+f.join(' · ')+'</div>':'')+'<div class="said" style="-webkit-line-clamp:'+(f.length?1:2)+'">'+esc(said)+'</div></div>';
+}
+function trayHTML(cand){
+  var h='',dx=drawX(),hand=usableHand(),nd=drawnStack().length;
+  h+='<button class="slotc'+((G.ann&&G.ann.draw)?' hit':'')+((view&&view.extra&&view.extra.draw)?' shake':'')+'" id="drawBtn" data-act="draw" aria-label="Draw pile, '+G.draw.length+' cards" style="'+pos(dx,drawY(),PW,PH())+'">';
+  if(G.draw.length){
+    var n=String(G.draw.length),pw=n.length*12+22;
+    h+='<div class="waste" style="'+pos(4,4,PW,PH())+'"></div><div class="card back adm"><span class="inset"></span>'+DROP+'</div>'+
+      '<span class="pill" style="'+(set.drawLeft?'left:-7px':'right:-7px')+';bottom:-8px">'+n+'</span>';
+  }else h+='<div class="dash" style="inset:0"></div>';
+  h+='</button>';
+  // the chevron on the open side moves the pile across
+  var sx=set.drawLeft?W-M-22:M,sy=TRAY_CY+(TCH-56)/2;
+  h+='<button class="a" data-act="side" aria-label="Move the draw pile" style="'+pos(sx-8,TRAY_CY-6,38,TCH+12)+'"><svg class="chev" style="'+pos(8,(TCH+12-56)/2,22,56)+'" viewBox="0 0 22 56">'+
+    (set.drawLeft?'<polyline points="4,3 18,28 4,53"></polyline>':'<polyline points="18,3 4,28 18,53"></polyline>')+'</svg></button>';
+  if(!hand.length){var r0=handRect(0,1);h+='<div class="dash" style="'+pos(r0[0],r0[1],r0[2],r0[3])+'"></div>';}
+  hand.forEach(function(c,k){
+    var hasTop=!!handTop(),r=handRect(k,hand.length,hasTop),covered=k<hand.length-1&&handCovered(hand.length);
+    if(!c.keep&&nd>1){var under=drawnStack()[nd-2];
+      h+='<div class="slotc under" style="'+pos(r[0]+5,r[1]+5,r[2],r[3])+'">'+cardHTML(under,{}).replace(/ data-card="[^"]*"/,'')+'</div>';}
+    h+='<div class="slotc hcard" style="'+pos(r[0],r[1],r[2],r[3])+';z-index:'+(hasTop&&k===hand.length-1?hand.length+1:hand.length-k)+'">'+
+      cardHTML(c,{state:stateOf(c,cand),side:covered?(set.drawLeft?'r':'l'):null})+''+'</div>';
+  });
+  // the button: REFINE once round and square match; the two totals until then
+  var t=selectionTotals(sel),main=selMain();
+  if(playing)h+=off(M,BUTTONS_Y,W-2*M,BUTTON_H,'REFINE');
+  else if(G.over)h+=btn(M,BUTTONS_Y,W-2*M,BUTTON_H,'NEW QUARTER','newq');
+  else if(t.ok&&!main)h+=btn(M,BUTTONS_Y,W-2*M,BUTTON_H,'REFINE','refine');
+  else if(sel.length&&!main)h+='<div class="btn off" style="'+pos(M,BUTTONS_Y,W-2*M,BUTTON_H)+';border-style:solid;color:var(--ink)"><div class="totals"><span>'+mark(true)+t.r+'</span><span>'+mark(false)+t.b+'</span></div></div>';
+  else h+=off(M,BUTTONS_Y,W-2*M,BUTTON_H,'REFINE');
+  return h;
+}
+// The panel's text fits the room above the buttons: a smaller size when it is long.
+function textBox(x,w,text,room){
+  var sizes=[[17,20],[15,18],[14,16],[13,15]],f=sizes[sizes.length-1];
+  for(var i=0;i<sizes.length;i++){var cpl=Math.floor(w/(sizes[i][0]*0.5)),lines=Math.ceil(String(text).length/cpl)+1;
+    if(lines*sizes[i][1]<=room){f=sizes[i];break;}}
+  return '<div class="wrap st st4" style="left:'+x+'px;width:'+w+'px;top:78px;max-height:'+room+'px;overflow:hidden;font-size:'+f[0]+'px;line-height:'+f[1]+'px">'+esc(text)+'</div>';
+}
+// A special figure's panel: its card, its name, the ability's title and what it does.
+// Choices use the same panel, with the instructions in place of the text.
+function annHTML(a,text,foot){
+  var cx=M,cw=92,ch=112,tx=cx+cw+14,tw=W-M-tx;
+  var key=a.card.id+'|'+a.title,ent=key!==lastSheet?' enter':'';curSheet=key;
+  var h='<div class="sheet'+ent+'" style="top:'+PANEL_Y+'px">'+
+    '<div class="slotc anncard'+(BAD[a.card.fx]?' bad':'')+'" style="'+pos(cx,16,cw,ch)+'">'+cardHTML(a.card,{})+'</div>'+
+    '<div class="t st st1" style="'+pos(tx,12,tw,34)+';line-height:34px;font-size:'+(a.card.name.length>12?26:30)+'px;font-weight:500">'+esc(a.card.name)+'</div>'+
+    T(tx,48,tw,18,a.title,'tile','left','grey st st2')+
+    '<div class="rule hi st st3" style="left:'+tx+'px;width:'+tw+'px;top:70px;height:1px"></div>'+
+    textBox(tx,tw,text||a.text,PANEL_BTN_Y-PANEL_Y-78-(foot?40:12))+(foot||'');
+  return h+'</div>';
+}
+function pendingText(){
+  var p=G.pending;
+  if(p.type==='kier')return ['Lumon always provides!','Tap up to two numerical cards for Kier to move away, then Confirm. Or Skip.'];
+  if(p.type==='reghabi')return ['Reintegration',p.max===2?'Tap up to two stacks. Reghabi frees any hidden match of a revealed main character. Then Confirm, or Skip.'
+    :'No main character is revealed. Tap up to four stacks; Reghabi frees the first hidden one she finds. Then Confirm, or Skip.'];
+  if(p.mode==='main')return ['Wellness Session','Tap one unmatched character for '+p.who+' to set aside, then Confirm. Or Skip.'];
+  return ['Wellness Session','No unmatched character is on the grid. Tap one numerical card for '+p.who+' to move away, then Confirm. Or Skip.'];
+}
+function choiceHTML(){
+  var pt=pendingText(),half=Math.floor((W-2*M-10)/2),a=G.pending.ann||{card:{type:'special',fx:'casey',name:pt[0],faceUp:true},title:pt[0]};
+  return annHTML(a,note||pt[1],T(M+106,PANEL_BTN_Y-PANEL_Y-34,300,24,sel.length+' OF '+G.pending.max+' CHOSEN','tile','left'))+
+    btn(M,PANEL_BTN_Y,half,BUTTON_H,'SKIP','skip','ghost')+
+    (sel.length?btn(W-M-half,PANEL_BTN_Y,half,BUTTON_H,'CONFIRM','confirm'):off(W-M-half,PANEL_BTN_Y,half,BUTTON_H,'CONFIRM'));
+}
+function empCards(ch,x,y,paired){
+  if(!paired)return '<div class="empc none" style="left:'+(x+10)+'px;top:'+(y+14)+'px"></div><div class="empc none" style="left:'+x+'px;top:'+y+'px"><div class="wrap">'+esc(CHARS[ch])+'</div></div>';
+  return '<div class="empc out" style="left:'+(x+10)+'px;top:'+(y+14)+'px"></div><div class="empc inn" style="left:'+x+'px;top:'+y+'px"><div class="wrap">'+esc(CHARS[ch])+'</div>'+DROP.replace('class="drop"','class="drop" style="fill:#1d5d8a;filter:none;width:18px;right:8px;bottom:8px"')+'</div>';
+}
+// The result screen arrives in stages: the title lands, a rule draws across, the four
+// employees are dealt in one by one, then the words and the buttons. A quota met sets
+// refinement numbers drifting up the screen; a lost quarter flickers like a failing monitor.
+function endingHTML(){
+  var win=G.over==='win',half=Math.floor((W-2*M-10)/2),h='<div class="ending '+(win?'win':'lose')+'">';
+  if(win){
+    h+='<div class="drift">';
+    for(var i=0;i<22;i++){var s=(i*7919)%1000;
+      h+='<span style="left:'+(4+(s%92))+'%;font-size:'+(16+s%18)+'px;color:'+(i%2?'var(--grn)':'var(--blu)')+';animation-delay:'+(0.6+(s%40)/10)+'s;animation-duration:'+(5+(s%30)/10)+'s">'+'<i>'+(1+(i*5)%9)+'</i></span>';}
+    h+='</div>';
+  }
+  h+=
+    '<div class="t e etitle" style="'+pos(M,96,W-2*M,64)+';line-height:64px;text-align:center;font-weight:600;font-size:'+(win?48:40)+'px">'+(win?'You hit quota!':'The quarter is lost')+'</div>'+
+    '<div class="rule hi erule" style="left:60px;right:60px;top:176px"></div>'+
+    '<div class="e e2">'+T(0,192,W,26,G.paired.length+' OF 4 REUNITED','button')+'</div>';
+  CHAR_ORDER.forEach(function(ch,k){h+='<div class="edeal" style="animation-delay:'+(0.9+k*0.16)+'s">'+empCards(ch,(W-394)/2+k*100,250,isPaired(ch))+'</div>';});
+  h+='<div class="wrap e e3" style="left:36px;right:36px;top:400px;text-align:center;font-size:24px;line-height:30px">'+
+    (win?'All main characters are paired. You receive a caricature portrait.':'No valid moves were left before all main characters were paired. Please remain seated while we process your transfer.')+'</div>';
+  return h+'<div class="e e4">'+btn(M,BUTTONS_Y,half,BUTTON_H,'VIEW GRID','viewgrid','ghost')+btn(W-M-half,BUTTONS_Y,half,BUTTON_H,'NEW QUARTER','newq')+'</div></div>';
+}
+function boardHTML(){
+  if(showEnd&&!playing&&G.over)return endingHTML();
+  var cand=playing?[]:pendingCandidates();
+  var h=topBar()+track(cand)+grid(cand);
+  var an=G.ann||(playing?stickyAnn:null);
+  if(an&&(contFn||!an.choice||playing))h+=annHTML(an)+(contFn?btn((W-200)/2,PANEL_BTN_Y,200,BUTTON_H,'CONTINUE','cont',lastSheet!==curSheet?'enter':''):'');
+  else if(G.pending&&!playing)h+=choiceHTML();
+  else h+=trayHTML(cand)+statusHTML();
+  return h;
+}
+
+/* ---------- menu, log, rules ---------- */
+function menuHTML(){
+  var h=T(0,60,W,24,'AN UNOFFICIAL FAN GAME','button','center','grey')+'<div class="t f-large" style="'+pos(0,92,W,70)+';line-height:70px;text-align:center;font-size:44px">REFINE &amp; REUNITE</div>'+
+    '<div class="rule hi" style="left:60px;right:60px;top:176px"></div>'+T(0,186,W,26,'Inspired by Severance','button');
+  CHAR_ORDER.forEach(function(ch,k){h+=empCards(ch,(W-394)/2+k*100,236,true);});
+  if(set.played)h+=T(0,372,W,24,set.played+' QUARTERS  '+set.won+' AT QUOTA','button');
+  var rows=[['CONTINUE','continue'],['NEW QUARTER','newq'],['RULES','rules'],
+    [set.lenient?'EASIER MILCHICK: ON':'EASIER MILCHICK: OFF','milchick'],[set.drawLeft?'DRAW PILE: LEFT':'DRAW PILE: RIGHT','side']];
+  var y=Math.max(420,H-M-rows.length*68+10),hg=hasGame();
+  rows.forEach(function(r,i){
+    if(i===0&&!hg)h+=off(M,y,W-2*M,58,r[0]);
+    else h+=btn(M,y,W-2*M,58,r[0],r[1],(i===0||(i===1&&!hg))?'':'ghost');
+    y+=68;
+  });
+  return h;
+}
+function logHTML(){
+  var h=T(M,4,300,34,'THE LOG','ui','left')+'<button class="btn ghost" data-act="back" style="'+pos(W-M-90,3,90,34)+';font-size:22px">BACK</button>'+
+    '<div class="rule" style="left:0;right:0;top:'+TOP_H+'px"></div><div class="scroll" style="top:'+(TOP_H+8)+'px;bottom:0">';
+  for(var k=G.log.length-1;k>=0;k--){
+    var l=G.log[k],turn=k>0&&l.t!==G.log[k-1].t;
+    h+='<div class="logl '+(l.k||'')+(turn?' turn':'')+'">'+esc(l.x)+'</div>';
+  }
+  return h+'</div>';
+}
+var RULES=[
+  ['Objective',["Reunite each employee's innie with their outie: Mark S., Helly R. (Helena), Dylan G. and Irving B. Pair all four to hit quota.",
+    'Innies are the light cards, outies the dark ones. Numbers are round (green, marked with a dot) or square (blue, marked with a square).']],
+  ['Cards',['The grid holds 48 cards in layers of 1, 3, 4 and 4 per zone: the numbers 2 to 10 four times each, the eight employees, Kier, Mr. Drummond, Ms. Casey and Emile the Goat.',
+    'Administration, the draw pile, holds 33: 26 numbers and Dieter, Gemma, Doug Graner, Milchick, Cobel, Reghabi and Jame Eagan.']],
+  ['Refining',['Tap face-up numbers so the round total equals the square total (7 + 3 round with 10 square), then REFINE.',
+    'When identical cards are free, the one in the earliest position (Zone 1 first, left to right) must be used.',
+    'Removing a card turns over the one beneath it. Tap the draw pile when you like. Unused draws pile up beside the draw pile; only the top one can be used, and once it is, the one under it can.']],
+  ['Pairing',["Tap an employee's innie and outie when both are on the grid and they pair at once. If one half already waits aside, one tap on the other half pairs them; if both halves wait aside, they pair on their own.",
+    'When the draw pile runs out while Zone 3 still hides cards, the drawn cards that were not used in pairs are reshuffled once with all used special figures; refined pairs stay out (Cobel stays out while she blocks a card). After your next pair, employees get the Hall Pass and step aside when they appear.',
+    'You lose if no move is left and the pile is empty.']],
+  ['Zones',['Zone 1 starts open. Zone 2 opens when two number cards remain in Zone 1.','Zones 3 and 4 open when only one stack in the zone before still hides a card.','If no number is face up anywhere, the next locked zone opens.']],
+  ['Special figures',['Kier: move up to two numbers away. Dieter: draws two; his numbers stay in hand. Ms. Casey and Gemma: set an unmatched employee aside, or move a number away. Helly leaves her stack on her own and can cancel Milchick or Cobel once. Drummond reverses the pile and Zone 4, and locks his zone until your next pair if another open zone has a face-up number (never Zone 1).']],
+  ['More figures',["Graner sends a revealed employee to the bottom of the last Zone 4 stack. Jame cancels Helly's Defiance, pauses her, and replays Milchick and Cobel. Reghabi searches stacks you choose for hidden employees. Milchick returns your last refined cards to the grid. Cobel splits a pair, or blocks a number (never the grid's only one). Emile the Goat is wild: tap once for round, again for square."]],
+  ['Credits',['Severance: The Card Game, designed by u/DREAMWALL, CC BY-NC-SA 4.0. An unofficial fan version of the Version 2 test rules, shared under the same licence.']]
+];
+function rulesHTML(){
+  var r=RULES[rulesPage],half=Math.floor((W-2*M-10)/2);
+  return T(M,14,300,20,"REFINER'S HANDBOOK",'button','left','grey')+T(W-M-100,14,100,20,(rulesPage+1)+' / '+RULES.length,'button','right')+
+    T(M,46,W-2*M,44,r[0],'display','left')+'<div class="rule hi" style="left:'+M+'px;right:'+M+'px;top:96px"></div>'+
+    '<div class="rtext">'+r[1].map(function(p){return '<p>'+esc(p)+'</p>';}).join('')+'</div>'+
+    btn(M,BUTTONS_Y,half,BUTTON_H,'BACK','rback','ghost')+btn(W-M-half,BUTTONS_Y,half,BUTTON_H,rulesPage+1<RULES.length?'NEXT':'DONE','rnext');
+}
+var lastSheet=null,curSheet=null;
+function render(){
+  curSheet=null;
+  var old=document.querySelector('#scr .sheet');
+  var h=screen==='menu'?menuHTML():screen==='log'?logHTML():screen==='rules'?rulesHTML():boardHTML();
+  if(old&&!curSheet&&screen==='board'&&old.animate){   // it closes: let it slide down out of the way
+    old.classList.remove('enter');old.classList.add('leave');$('fx').appendChild(old);
+    setTimeout(function(){if(old.parentNode)old.parentNode.removeChild(old);},360);
+  }
+  $('scr').innerHTML=h;
+  lastSheet=curSheet;
+}
+
+/* ---------- animation: cards travel between frames (in panel units) ---------- */
+function L(r){var p=$('panel').getBoundingClientRect();return {left:(r.left-p.left)/S,top:(r.top-p.top)/S,width:r.width/S,height:r.height/S};}
+function locMap(g){
+  var m={};
+  g.stacks.forEach(function(s,i){s.forEach(function(c){m[c.id]=i;});});
+  g.draw.forEach(function(c){m[c.id]='draw';});
+  g.hand.forEach(function(c){m[c.id]='hand';});
+  g.waiting.forEach(function(c){m[c.id]='aside';});
+  g.paired.forEach(function(p){p.cards.forEach(function(c){m[c.id]='aside';});});
+  return m;
+}
+// where an element sits on the board, in board units, ignoring any animation in progress
+function lay(el){var x=0,y=0,e=el;while(e&&e.id!=='panel'){x+=e.offsetLeft;y+=e.offsetTop;e=e.offsetParent;}return {left:x,top:y,width:el.offsetWidth,height:el.offsetHeight};}
+function capture(){
+  var o={r:{},el:{},spot:null};
+  document.querySelectorAll('#scr [data-card]').forEach(function(el){var id=el.getAttribute('data-card');o.r[id]=lay(el);o.el[id]=el;});
+  var sp=document.querySelector('#scr .spot');if(sp)o.spot=lay(sp);
+  return o;
+}
+function tf(from,to){return 'translate('+(from.left-to.left)+'px,'+(from.top-to.top)+'px) scale('+(from.width/to.width)+','+(from.height/to.height)+')';}
+// A card travels in an arc: it lifts off, rides above every other card, and settles.
+// Off the draw pile it also turns over in flight, back first.
+function lift(el,on){var p=el.parentNode;if(p&&p.style)p.style.zIndex=on?60:'';el.style.zIndex=on?60:'';}
+function fly(el,from,to,D,flip){
+  if(!el.animate)return;
+  var dx=from.left-to.left,dy=from.top-to.top,sx=from.width/to.width,sy=from.height/to.height;
+  var dist=Math.sqrt(dx*dx+dy*dy),hop=Math.min(60,18+dist*0.18),ms=(1+sx)/2*1.14;
+  lift(el,true);el.style.transformOrigin='50% 50%';
+  var cx=(from.width-to.width)/2,cy=(from.height-to.height)/2;
+  var start='translate('+(dx+cx)+'px,'+(dy+cy)+'px) scale('+sx+','+sy+')';
+  var mid='translate('+((dx+cx)/2)+'px,'+((dy+cy)/2-hop)+'px) scale('+(flip?ms*0.04:ms)+','+ms+') rotate('+(dx>0?-4:4)+'deg)';
+  if(flip){el.classList.add('flipback');setTimeout(function(){el.classList.remove('flipback');},D*0.42);}
+  el.style.filter='drop-shadow(0 18px 14px rgba(0,0,0,.45))';
+  var a=el.animate([{transform:start},{transform:mid,offset:.42},{transform:'translate(0,-3px) scale(1.02)',offset:.88},{transform:'none'}],
+    {duration:D*1.15,easing:'cubic-bezier(.35,.1,.25,1)'});
+  a.onfinish=a.oncancel=function(){lift(el,false);el.style.transformOrigin='';el.style.filter='';el.classList.remove('flipback');};
+}
+function ghost(el,r0,target,D,asBack){
+  if(!el.animate)return;
+  el.className=el.className.replace(/\b(sel|cand|spot|dim)\b/g,'');
+  el.style.cssText='position:absolute;left:'+r0.left+'px;top:'+r0.top+'px;width:'+r0.width+'px;height:'+r0.height+'px;transform-origin:0 0';
+  $('fx').appendChild(el);
+  var a;
+  if(target){
+    if(asBack)setTimeout(function(){el.className='card back';el.innerHTML='<span class="inset"></span>';},D*0.6);
+    var gx=target.left-r0.left,gy=target.top-r0.top,gd=Math.sqrt(gx*gx+gy*gy),gh=Math.min(70,20+gd*0.2);
+    el.style.filter='drop-shadow(0 16px 12px rgba(0,0,0,.4))';
+    a=el.animate([{transform:'none',opacity:1},{transform:'translate('+gx/2+'px,'+(gy/2-gh)+'px) scale(1.1) rotate(-5deg)',opacity:1,offset:.45},
+      {transform:tf(target,r0),opacity:1,offset:.88},{transform:tf(target,r0),opacity:0}],{duration:D*1.3,easing:'cubic-bezier(.4,0,.3,1)'});
+  }else{
+    el.style.transformOrigin='50% 50%';el.style.filter='drop-shadow(0 16px 12px rgba(0,0,0,.4))';
+    a=el.animate([{transform:'none',opacity:1},{transform:'translateY(-26px) scale(1.12) rotate(-6deg)',opacity:1,offset:.35},{transform:'translateY(-60px) scale(.5) rotate(10deg)',opacity:0}],{duration:D,easing:'cubic-bezier(.4,0,.3,1)'});
+  }
+  a.onfinish=a.oncancel=function(){if(el.parentNode)el.parentNode.removeChild(el);};
+}
+// Refined cards rise, meet over the grid, flash and are gone.
+var refineMeet=null;
+function refineOut(el,r0,D){
+  if(!el.animate)return;
+  D=D*1.0;   // about 0.9 seconds
+  var cx=W/2,cy=H-60;   // they meet and vanish at the bottom of the screen
+  if(!refineMeet||refineMeet.t<Date.now()-200){refineMeet={t:Date.now()};
+    setTimeout(function(){var f=document.createElement('div');f.className='flash';f.style.left=cx+'px';f.style.top=cy+'px';$('fx').appendChild(f);
+      setTimeout(function(){if(f.parentNode)f.parentNode.removeChild(f);},650);},D*0.95);}   // when the cards meet
+  el.className=el.className.replace(/\b(sel|cand|spot|dim)\b/g,'');
+  el.style.cssText='position:absolute;left:'+r0.left+'px;top:'+r0.top+'px;width:'+r0.width+'px;height:'+r0.height+'px;transform-origin:50% 50%;filter:drop-shadow(0 16px 12px rgba(0,0,0,.45))';
+  $('fx').appendChild(el);
+  var dx=cx-(r0.left+r0.width/2),dy=cy-(r0.top+r0.height/2);
+  // one continuous arc: up and over, down to the meeting point, flash, gone
+  var a=el.animate([
+    {transform:'none',opacity:1,easing:'cubic-bezier(.3,.5,.6,.85)'},
+    {transform:'translate('+(dx*0.35)+'px,'+(Math.min(dy*0.2,0)-16)+'px) scale(1.06) rotate('+(dx>0?-6:6)+'deg)',opacity:1,offset:.2,easing:'cubic-bezier(.35,.25,.7,.75)'},
+    {transform:'translate('+dx+'px,'+dy+'px) scale(.75) rotate('+(dx>0?-12:12)+'deg)',opacity:1,offset:.78,filter:'brightness(1.6)',easing:'ease-out'},
+    {transform:'translate('+dx+'px,'+dy+'px) scale(.1)',opacity:0,filter:'brightness(3)'}],{duration:D*1.25,easing:'linear'});
+  a.onfinish=a.oncancel=function(){if(el.parentNode)el.parentNode.removeChild(el);};
+}
+function renderAnimated(){
+  var prev=capture(),pl=prevLoc;
+  render();
+  var cur=locMap(G);prevLoc=cur;
+  // the result screen covers the board: nothing flies over it
+  if(showEnd&&G&&G.over&&!playing){$('fx').innerHTML='';return;}
+  if(!pl||screen!=='board')return;
+  var D=fast?190:700,seen={},db=$('drawBtn');
+  var drawRect=db?lay(db):{left:drawX(),top:drawY(),width:PW,height:PH()};
+  function sRect(i){var r=stackRect(i);return {left:r[0],top:r[1],width:r[2],height:r[3]};}
+  document.querySelectorAll('#scr [data-card]').forEach(function(el){
+    var id=el.getAttribute('data-card');seen[id]=1;
+    var r1=lay(el),r0=prev.r[id];
+    if(r0){if(Math.abs(r0.left-r1.left)>1||Math.abs(r0.top-r1.top)>1||Math.abs(r0.width-r1.width)>1)fly(el,r0,r1,D);return;}
+    // a drawn or waiting card that was only hidden behind a panel is simply there again
+    if((pl[id]==='hand'||pl[id]==='aside')&&pl[id]===cur[id])return;
+    if(pl[id]==='draw')fly(el,drawRect,r1,D,true);
+    else if(typeof pl[id]==='number'){
+      if(pl[id]===cur[id]){if(el.animate){lift(el,true);var fa=el.animate([{transform:'perspective(600px) translateY(-10px) rotateY(-100deg) scale(1.08)',filter:'brightness(.45)'},{transform:'perspective(600px) translateY(-6px) rotateY(-10deg) scale(1.05)',filter:'brightness(1.15)',offset:.7},{transform:'perspective(600px) rotateY(0) scale(1)',filter:'none'}],{duration:Math.min(D*0.8,560),easing:'cubic-bezier(.2,.8,.3,1)'});fa.onfinish=fa.oncancel=function(){lift(el,false);};}}
+      else fly(el,sRect(pl[id]),r1,D);
+    }else if(prev.spot)fly(el,prev.spot,r1,D);
+    else if(el.animate)el.animate([{opacity:0},{opacity:1}],{duration:D});
+  });
+  document.querySelectorAll('#scr .mini [data-card]').forEach(function(el){
+    var id=el.getAttribute('data-card');if(prev.r[id])return;
+    var box=document.querySelectorAll('#scr .box')[CHAR_ORDER.indexOf(id.charAt(0))];
+    if(box)setTimeout(function(){box.classList.add('pop');},D*0.8);
+  });
+  var inHand={};G.hand.forEach(function(c){inHand[c.id]=1;});
+  Object.keys(prev.r).forEach(function(id){
+    if(seen[id])return;
+    if(inHand[id])return;   // covered by a newer draw: it stays in the pile underneath, so nothing moves
+    if(prev.el[id].closest('.sheet')){
+      // a figure's card leaves with its panel; Cobel, blocking, goes and lies on the card she blocks
+      var bf=G.blocked&&findCard(G.blocked);
+      if(prev.el[id].classList.contains('ty-special')&&/Cobel/.test(prev.el[id].getAttribute('aria-label')||'')&&bf)ghost(prev.el[id],prev.r[id],sRect(bf.i),D*1.2,false);
+      return;
+    }
+    if(typeof cur[id]==='number')ghost(prev.el[id],prev.r[id],sRect(cur[id]),D,true);
+    else if(view&&view.kind==='refine'){refineOut(prev.el[id],prev.r[id],D);}
+    else ghost(prev.el[id],prev.r[id],null,D,false);
+  });
+  Object.keys(cur).forEach(function(id){
+    if(typeof cur[id]!=='number'||pl[id]!==undefined||seen[id]||prev.r[id])return;
+    var from=prev.spot||drawRect,el=document.createElement('div');el.className='card back';el.innerHTML='<span class="inset"></span>';
+    ghost(el,from,sRect(cur[id]),D,false);
+  });
+}
+function play(fr){
+  var REAL=G,k=0;playing=true;fast=false;
+  (function step(){
+    if(k>=fr.length){G=REAL;view=null;playing=false;stickyAnn=null;finish();renderAnimated();save();return;}
+    var f=fr[k++],FG=JSON.parse(f.s),pause=f.kind==='announce'&&FG.ann&&!FG.ann.choice;
+    contFn=pause?step:null;
+    if(f.kind==='announce'&&FG.ann)stickyAnn=FG.ann.choice?FG.ann:null;
+    G=FG;view=f;renderAnimated();G=REAL;
+    // a figure that asks for a choice hands over at once: no pause before the grid can be tapped
+    var wait=((f.kind==='announce'&&FG.ann&&FG.ann.choice)||(f.kind==='effect'&&FG.pending))?120:(DELAY[f.kind]||500);
+    if(!pause)setTimeout(step,wait*(fast?0.3:1));
+  })();
+}
+// a finished quarter counts once, then its result screen shows
+function finish(){if(G.over&&!counted){counted=true;set.played++;if(G.over==='win')set.won++;showEnd=true;}}
+function run(fn){
+  if(playing)return;
+  frames=[];note='';
+  if(fn()===false){frames=[];render();return;}
+  var fr=frames;frames=[];
+  if(!fr.length){finish();render();save();return;}
+  play(fr);
+}
+function newQuarter(){
+  sel=[];note='';showEnd=false;counted=false;prevLoc=null;$('fx').innerHTML='';screen='board';
+  run(function(){newGame({lenient:set.lenient});});
+}
+
+/* ---------- taps ---------- */
+function mainById(id){var out=null;CHAR_ORDER.forEach(function(ch){mainCards(ch).forEach(function(c){if(c.id===id)out=c;});});return out;}
+function selMain(){return sel.length?mainById(sel[0]):null;}
+function toggle(v,max){var i=sel.indexOf(v);if(i>=0)sel.splice(i,1);else{if(sel.length>=max)sel.shift();sel.push(v);}}
+function pruneSel(){
+  var cand=pendingCandidates(),pids=pairIds(),u=usableNums().map(function(c){return c.id;});
+  sel=sel.filter(function(id){return G.pending?cand.indexOf(id)>=0:(pids.indexOf(id)>=0||u.indexOf(id)>=0);});
+}
+function tapCard(id,mini){
+  if(G.over)return;
+  note='';
+  var cand=pendingCandidates();
+  if(G.pending){
+    if(G.pending.type==='reghabi')return;
+    if(cand.indexOf(id)<0)note='That card cannot be chosen for this ability. Pick a highlighted card.';
+    else toggle(id,G.pending.max);
+    return render();
+  }
+  var ok=usableNums().some(function(c){return c.id===id;}),m=mainById(id),isP=pairIds().indexOf(id)>=0;
+  var fc=findCard(id),wc=usableNums().filter(function(c){return c.id===id&&c.wild;})[0];
+  if(id===G.blocked)note='Cobel is blocking this card until you refine another pair.';
+  else if(fc&&zoneOf(fc.i)===G.lockZone)note='Drummond has locked this zone until your next refined pair.';
+  else if(G.hellyPause&&id.charAt(0)==='Q'&&!isPaired('Q'))note='Jame Eagan has paused Helly until your next refined pair.';
+  else if(wc){
+    if(selMain())sel=[];
+    var i=sel.indexOf(id);
+    if(i<0){wc.red=true;sel.push(id);note='The Goat counts as round. Tap again for square.';}
+    else if(wc.red){wc.red=false;note='The Goat counts as square. Tap again to deselect.';}
+    else sel.splice(i,1);
+  }else if(isP&&mateWaiting(m.ch)){sel=[];return run(function(){return actPair(m.ch);});}
+  else if(isP){
+    var cur=selMain();if(!cur||cur.ch!==m.ch)sel=[];
+    toggle(id,99);
+    if(sel.length===2){sel=[];return run(function(){return actPair(m.ch);});}
+  }else if(isPaired(id.charAt(0))&&!ok)note='This pair is complete.';
+  else if(!ok)note=mini?'This card waits here for its other half.':'This character cannot be paired yet.';
+  else{if(selMain())sel=[];toggle(id,99);}
+  render();
+}
+function tapStack(i){
+  if(G.over)return;
+  if(G.pending&&G.pending.type==='reghabi'){
+    note='';
+    if(pendingCandidates().indexOf('S'+i)<0)note='That stack hides no cards. Pick a highlighted stack.';
+    else toggle('S'+i,G.pending.max);
+    return render();
+  }
+  var st=G.stacks[i],c=st[st.length-1];
+  if(c&&c.faceUp)tapCard(c.id,false);else clearSel();
+}
+function clearSel(){if(!sel.length&&!note)return;sel=[];note='';render();}
+function act(a){
+  if(a==='cont'){if(contFn){var fn=contFn;contFn=null;fn();}return;}
+  if(playing){if(!contFn)fast=true;return;}
+  note='';
+  switch(a){
+    case 'menu':save();screen='menu';break;
+    case 'continue':if(hasGame()){screen='board';prevLoc=locMap(G);}break;
+    case 'newq':return newQuarter();
+    case 'rules':rulesPage=0;rulesReturn=screen==='menu'?'menu':'board';screen='rules';break;
+    case 'rback':if(rulesPage>0)rulesPage--;else screen=rulesReturn;break;
+    case 'rnext':if(rulesPage+1<RULES.length)rulesPage++;else screen=rulesReturn;break;
+    case 'milchick':set.lenient=!set.lenient;if(G)G.opts.lenient=set.lenient;save();break;
+    case 'side':if(screen==='board'&&G.pending)return;set.drawLeft=!set.drawLeft;save();break;
+    case 'log':screen='log';break;
+    case 'back':screen='board';break;
+    case 'viewgrid':showEnd=false;break;
+    case 'draw':
+      if(G.over)return;
+      if(G.pending)note='Finish the current ability first: Confirm or Skip.';
+      else if(!G.draw.length)note='The draw pile is empty.';
+      else{sel=[];return run(actDraw);}
+      break;
+    case 'refine':
+      var s1=sel.slice();if(!selectionTotals(s1).ok)return;
+      var pf=priorityFix(s1);
+      if(pf.changed){sel=pf.ids;note='Priority rule: an identical card sits in an earlier position, so the selection moved to it. Press Refine again.';break;}
+      sel=[];return run(function(){return actRefine(s1);});
+    case 'confirm':if(sel.length){var s2=sel.slice();sel=[];return run(function(){return actResolve(s2);});}return;
+    case 'skip':sel=[];return run(function(){return actResolve([]);});
+  }
+  render();
+}
+$('panel').addEventListener('click',function(e){
+  var actEl=e.target.closest('[data-act]'),cardEl=e.target.closest('[data-card]'),stEl=e.target.closest('[data-stack]');
+  if(actEl&&actEl.getAttribute('data-act')==='cont'){act('cont');return;}
+  if(playing){if(!contFn)fast=true;return;}
+  if(screen!=='board'||(showEnd&&G.over)){if(actEl)act(actEl.getAttribute('data-act'));return;}
+  if(stEl&&G.pending&&G.pending.type==='reghabi'){tapStack(+stEl.getAttribute('data-stack'));return;}
+  if(cardEl&&!e.target.closest('.sheet')){pruneSel();tapCard(cardEl.getAttribute('data-card'),!!cardEl.closest('.mini'));return;}
+  if(stEl){tapStack(+stEl.getAttribute('data-stack'));return;}
+  if(actEl){act(actEl.getAttribute('data-act'));return;}
+  clearSel();
+});
+// Fill the screen: the board keeps its 480-wide layout from the top, and a taller
+// screen gives the extra height to the space above the bottom button.
+function fit(){
+  S=Math.min(window.innerWidth/W,window.innerHeight/800);
+  H=Math.max(800,Math.floor(window.innerHeight/S));
+  layout();
+  var st=$('stage');st.style.width=W*S+'px';st.style.height=H*S+'px';st.style.marginLeft=(-W*S/2)+'px';st.style.top='0px';
+  $('panel').style.width=W+'px';$('panel').style.height=H+'px';$('panel').style.transform='scale('+S+')';
+}
+window.addEventListener('resize',function(){fit();if(G||screen==='menu')render();});
+fit();
+if(load()){
+  set.lenient=!!G.opts.lenient;
+  if(!G.pending&&!G.over){onSnap=null;while(safetyNets()){}onSnap=function(kind,spot,extra){frames.push({s:JSON.stringify(G),kind:kind,spot:spot,extra:extra});};save();}
+  if(hasGame()){screen='board';counted=false;prevLoc=locMap(G);}
+  render();
+}else{G=null;screen='menu';render();}
+
+// on the win screen, now and then one of the drifting 4s turns red and twitches, then settles again
+setInterval(function(){
+  var fours=[].filter.call(document.querySelectorAll('.ending.win .drift i'),function(e){
+    if(e.textContent!=='4'||e.classList.contains('scary'))return false;
+    var o=parseFloat(getComputedStyle(e.parentNode).opacity),r=e.getBoundingClientRect(),btn=document.querySelector('.ending .btn,.btn');
+    var lim=btn?btn.getBoundingClientRect().top-30:innerHeight*0.8;return o>0.35&&r.top>60&&r.bottom<lim;});
+  if(!fours.length||Math.random()<0.35)return;
+  var e=fours[Math.floor(Math.random()*fours.length)];e.classList.add('scary');
+  setTimeout(function(){e.classList.remove('scary');},900);
+},1600);
+</script></body></html>
